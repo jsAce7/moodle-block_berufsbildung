@@ -44,7 +44,7 @@ jobs:
           # einem still veraltenden Commit-Pin.
           ref: main
           path: dependencies/berufsbildung
-          # Oeffentliches Repository: ohne Deploy-Key ueber das Token der CI.
+          ssh-key: ${{ secrets.BERUFSBILDUNG_DEPLOY_KEY }}
           persist-credentials: false
 
       - name: Setup PHP

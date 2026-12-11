@@ -58,7 +58,7 @@ Aus der Entwicklungsumgebung `~/moodle-dev/` (eingehängt nach `public/blocks/be
 docker exec moodle-docker-webserver-1 vendor/bin/phpunit public/blocks/berufsbildung/tests/dashboard_daten_test.php
 ```
 
-Die CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) prüft Moodle 5.3 mit PHP 8.4 und MariaDB. `local_berufsbildung` ist öffentlich und wird ohne Deploy-Key ausgecheckt. Ändert ein Push auf `main` `$plugin->release`, legt der Job `release` den Tag `v<release>` und ein GitHub-Release mit dem ZIP `block_berufsbildung-v<release>.zip` an; die Notizen sind der CHANGELOG-Abschnitt.
+Die CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) prüft Moodle 5.3 mit PHP 8.4 und MariaDB. Wie bei den übrigen Plugins checkt sie `local_berufsbildung` mit dem Repository-Secret `BERUFSBILDUNG_DEPLOY_KEY` aus, einem Lese-Schlüssel, der dort als Deploy-Key «block_berufsbildung CI (read-only)» eingetragen ist. Ändert ein Push auf `main` `$plugin->release`, legt der Job `release` den Tag `v<release>` und ein GitHub-Release mit dem ZIP `block_berufsbildung-v<release>.zip` an; die Notizen sind der CHANGELOG-Abschnitt.
 
 ## Lizenz
 
