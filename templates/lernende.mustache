@@ -65,23 +65,23 @@
     <div class="row g-3">
         <div class="col-12 col-lg-7 d-flex flex-column gap-3">
             {{#hasueberfaellig}}
-            <div class="rounded border p-3 d-flex flex-column gap-3 bg-danger-subtle border-danger-subtle">
+            <div class="rounded border p-3 d-flex flex-column gap-3">
                 <span class="small fw-bold text-danger-emphasis">{{#str}} ueberfaellig, block_berufsbildung {{/str}} · {{anzahlueberfaellig}}</span>
                 {{#ueberfaellig}}
                 {{#erster}}
                 <div class="d-flex flex-column gap-1">
                     <span class="h5 mb-0">{{text}}</span>
-                    <span>{{wann}}</span>
+                    <span class="text-danger-emphasis">{{wann}}</span>
                     <div class="mt-2">
                         <a href="{{url}}" class="btn btn-primary">{{aktion}}</a>
                     </div>
                 </div>
                 {{/erster}}
                 {{^erster}}
-                <div class="d-flex align-items-center gap-3 pt-3 border-top border-danger-subtle">
+                <div class="d-flex align-items-center gap-3 pt-3 border-top">
                     <div class="flex-grow-1 block-berufsbildung-text">
                         <div class="fw-bold">{{text}}</div>
-                        <div class="small">{{wann}}</div>
+                        <div class="small text-danger-emphasis">{{wann}}</div>
                     </div>
                     <a href="{{url}}" class="btn btn-outline-primary btn-sm text-nowrap">{{aktion}}</a>
                 </div>

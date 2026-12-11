@@ -9,7 +9,7 @@ Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login i
 **Lernende** (Titel «Meine Lehre»), solange ihre Lehre läuft:
 
 - Beruf, Semester und die Semesterleiste aus `local_berufsbildung`,
-- **Dein nächster Schritt**: die früheste eigene Fälligkeit mit Schaltfläche; ist etwas überfällig, stattdessen ein roter Kasten **Überfällig** mit allen überfälligen, je mit Schaltfläche,
+- **Dein nächster Schritt**: die früheste eigene Fälligkeit mit Schaltfläche; ist etwas überfällig, stattdessen ein Kasten **Überfällig** mit allen überfälligen (Fristen rot), je mit Schaltfläche,
 - **Jetzt im Einsatz**: der laufende Einsatz aus dem Versetzungsplan mit Restdauer,
 - **Demnächst**: nur Kommendes, also die nächsten eigenen Aufgaben, Ende des laufenden und Beginn des nächsten Einsatzes, höchstens drei,
 - Link auf «Meine Lehre».
