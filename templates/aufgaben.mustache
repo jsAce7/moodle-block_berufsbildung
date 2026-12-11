@@ -1,0 +1,122 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+{{!
+    @template block_berufsbildung/aufgaben
+
+    Eigene Aufgaben bei Lernenden: "Meine Lernenden" fuer Berufsbildner/innen
+    oder der Teil eines Plugins, etwa "Meine Abteilung" fuer Fachvorgesetzte.
+    Ueberfaellig, diese Woche, ohne Frist, darunter Listen und Link.
+
+    Context variables required for this template:
+    * ueberschrift - string, Titel des Teils, leer wenn der Block nur diesen Teil zeigt
+    * abstand - bool, nicht der erste Teil
+    * anzahlueberfaellig, anzahlwoche, anzahloffen - int, Aufgaben
+    * hasueberfaellig, haswoche, hasoffen - bool
+    * ueberfaellig, woche, offen - array, siehe block_berufsbildung/listeneintrag
+    * hasbadges - bool, mindestens ein Badge
+    * haszusatz - bool
+    * zusatz - string, weiteres Badge, z.B. "12 Lernende"
+    * allesruhig - bool, nichts ueberfaellig, diese Woche oder ohne Frist
+    * haslisten - bool
+    * listen - array of {titel, eintraege: array of {bild, name, text} }
+    * hasweitere - bool
+    * weitere - string
+    * haslink - bool
+    * link, linktext - string
+
+    Example context (json):
+    {
+        "ueberschrift": "",
+        "abstand": false,
+        "anzahlueberfaellig": 1,
+        "hasueberfaellig": true,
+        "ueberfaellig": [{"gebuendelt": false, "zeile": {"bild": "", "name": "Noah Keller", "text": "Bildungsbericht, Semester 3",
+            "wann": "seit 11 Tagen überfällig, Mo, 30.11.", "url": "#", "aktion": "Erfassen", "primaer": true} }],
+        "anzahlwoche": 0,
+        "haswoche": false,
+        "woche": [],
+        "anzahloffen": 1,
+        "hasoffen": true,
+        "offen": [{"gebuendelt": false, "zeile": {"bild": "", "name": "Jan Steiner", "text": "Arbeitsplatzbericht Montage",
+            "wann": "abgeschlossen am Do, 03.12.", "url": "#", "aktion": "Gespräch bestätigen", "primaer": false} }],
+        "hasbadges": true,
+        "haszusatz": true,
+        "zusatz": "12 Lernende",
+        "allesruhig": false,
+        "haslisten": true,
+        "listen": [{"titel": "Jetzt in der Abteilung", "eintraege": [{"bild": "", "name": "Lea Lernende", "text": "Montage · bis Fr, 08.01."}]}],
+        "hasweitere": true,
+        "weitere": "4 weitere Aufgaben später",
+        "haslink": true,
+        "link": "#",
+        "linktext": "Zu Meine Lernenden"
+    }
+}}
+<div class="block-berufsbildung-aufgaben{{#abstand}} mt-4 pt-3 border-top{{/abstand}}">
+    {{#ueberschrift}}<h4 class="h5 mb-2">{{ueberschrift}}</h4>{{/ueberschrift}}
+    {{#hasbadges}}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {{#hasueberfaellig}}<span class="badge bg-danger text-white">{{#str}} badge_ueberfaellig, block_berufsbildung, {{anzahlueberfaellig}} {{/str}}</span>{{/hasueberfaellig}}
+        {{#haswoche}}<span class="badge bg-warning text-dark">{{#str}} badge_woche, block_berufsbildung, {{anzahlwoche}} {{/str}}</span>{{/haswoche}}
+        {{#hasoffen}}<span class="badge bg-primary text-white">{{#str}} badge_offen, block_berufsbildung, {{anzahloffen}} {{/str}}</span>{{/hasoffen}}
+        {{#haszusatz}}<span class="badge bg-light text-dark border">{{zusatz}}</span>{{/haszusatz}}
+    </div>
+    {{/hasbadges}}
+    {{#allesruhig}}
+    <div class="rounded border bg-success-subtle border-success-subtle p-3 mb-3">
+        <span class="fw-bold text-success-emphasis">{{#str}} alles_ruhig, block_berufsbildung {{/str}}</span>
+    </div>
+    {{/allesruhig}}
+    {{#hasueberfaellig}}
+    <h5 class="h6 fw-bold text-danger-emphasis bg-danger-subtle rounded px-3 py-2 mb-0">{{#str}} ueberfaellig, block_berufsbildung {{/str}}</h5>
+    <ul class="list-group list-group-flush mb-3">
+        {{#ueberfaellig}}
+        {{> block_berufsbildung/listeneintrag }}
+        {{/ueberfaellig}}
+    </ul>
+    {{/hasueberfaellig}}
+    {{#haswoche}}
+    <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} diese_woche, block_berufsbildung {{/str}}</h5>
+    <ul class="list-group list-group-flush mb-3">
+        {{#woche}}
+        {{> block_berufsbildung/listeneintrag }}
+        {{/woche}}
+    </ul>
+    {{/haswoche}}
+    {{#hasoffen}}
+    <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} offen, block_berufsbildung {{/str}}</h5>
+    <ul class="list-group list-group-flush mb-3">
+        {{#offen}}
+        {{> block_berufsbildung/listeneintrag }}
+        {{/offen}}
+    </ul>
+    {{/hasoffen}}
+    {{#listen}}
+    <h5 class="h6 fw-bold text-muted mb-2">{{titel}}</h5>
+    <ul class="list-unstyled d-flex flex-wrap gap-3 mb-3">
+        {{#eintraege}}
+        <li class="d-flex align-items-center gap-2">
+            {{{bild}}}
+            <div class="lh-sm"><div>{{name}}</div><div class="small text-muted">{{text}}</div></div>
+        </li>
+        {{/eintraege}}
+    </ul>
+    {{/listen}}
+    <div class="d-flex flex-wrap gap-4 fw-bold">
+        {{#haslink}}<a href="{{link}}">{{linktext}}</a>{{/haslink}}
+        {{#hasweitere}}<span class="text-muted fw-normal">{{weitere}}</span>{{/hasweitere}}
+    </div>
+</div>

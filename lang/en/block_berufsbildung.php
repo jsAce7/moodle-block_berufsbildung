@@ -26,6 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['alles_ruhig'] = 'All done. Nothing is due for you in the next seven days.';
+$string['badge_offen'] = '{$a} open';
 $string['badge_ueberfaellig'] = '{$a} overdue';
 $string['badge_woche'] = '{$a} this week';
 $string['berufsbildung:addinstance'] = 'Add a vocational training block';
@@ -50,6 +51,7 @@ $string['lernende_eine'] = '1 apprentice';
 $string['naechster_schritt'] = 'Your next step';
 $string['nichts_faellig'] = 'Nothing is due right now.';
 $string['oeffnen'] = 'Open';
+$string['offen'] = 'Open';
 $string['pluginname'] = 'Vocational training';
 $string['privacy:metadata'] = 'The block stores no data. It only shows what the vocational training plugins provide.';
 $string['stand'] = '{$a->beruf} · semester {$a->semester} of {$a->gesamt}';

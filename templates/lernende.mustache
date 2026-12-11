@@ -21,6 +21,8 @@
     Einsatz, Demnaechst.
 
     Context variables required for this template:
+    * ueberschrift - string, "Meine Lehre", leer wenn der Block nur diesen Teil zeigt
+    * abstand - bool, nicht der erste Teil
     * stand - string, z.B. "AU_EFZ · Semester 3 von 8"
     * stepper - string, bereits gerendertes HTML der Semesterleiste
     * hasnaechster - bool
@@ -33,6 +35,8 @@
 
     Example context (json):
     {
+        "ueberschrift": "",
+        "abstand": false,
         "stand": "AU_EFZ · Semester 3 von 8",
         "stepper": "",
         "hasnaechster": true,
@@ -44,7 +48,8 @@
         "meinelehreurl": "#"
     }
 }}
-<div class="block-berufsbildung-lernende">
+<div class="block-berufsbildung-lernende{{#abstand}} mt-4 pt-3 border-top{{/abstand}}">
+    {{#ueberschrift}}<h4 class="h5 mb-2">{{ueberschrift}}</h4>{{/ueberschrift}}
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <span class="text-muted">{{stand}}</span>
         <span class="block-berufsbildung-stepper">{{{stepper}}}</span>
@@ -82,7 +87,7 @@
         </div>
         <div class="col-12 col-lg-5">
             <div class="rounded border p-3 h-100 d-flex flex-column">
-                <h4 class="h6 fw-bold">{{#str}} demnaechst, block_berufsbildung {{/str}}</h4>
+                <h5 class="h6 fw-bold">{{#str}} demnaechst, block_berufsbildung {{/str}}</h5>
                 {{#hasdemnaechst}}
                 <ul class="list-unstyled mb-3">
                     {{#demnaechst}}

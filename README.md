@@ -21,9 +21,18 @@ Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login i
 - gleiche Aufgaben mit demselben Fristtag bei drei oder mehr Lernenden als eine Zeile (gleiche Quelle und Handlung, z. B. «Bildungsbericht · 12 Lernende»), die die einzelnen Aufgaben aufklappt,
 - spätere Aufgaben als Zahl, Link auf «Meine Lernenden».
 
+**Fachvorgesetzte** (Titel «Meine Abteilung», bei mehreren Abteilungen «Meine Abteilungen»), wenn `local_bildungsbericht` installiert ist und die Arbeitsplatzberichte eingeschaltet sind:
+
+- ihre Arbeitsplatzberichte wie oben eingeteilt: überfällig, diese Woche, und unter **Offen** ohne Frist (Gespräch bestätigen, freiwillige Berichte), mit *Ausfüllen* oder *Gespräch bestätigen*,
+- wer jetzt in der Abteilung ist und wer demnächst kommt, Link auf «Meine Arbeitsplatzberichte».
+
+Diesen Teil liefert der Bildungsbericht über die Anschlussstelle `local_berufsbildung\dashboard\teil` (Funktion `<komponente>_berufsbildung_dashboard()` in der `lib.php` eines Plugins). Der Block kennt dessen Klassen nicht; er teilt nur die gelieferten Aufgaben (`dashboard\aufgabe`) ein, bündelt und zeigt sie an.
+
+**Mehrere Rollen:** Die Teile stehen untereinander, jeder mit eigener Überschrift: «Meine Lernenden», die Teile der Plugins (etwa «Meine Abteilung»), «Meine Lehre». Zuerst, was man für andere erledigen muss. Der Block heisst dann «Berufsbildung», mit nur einem Teil wie dieser.
+
 Die Anleitungen für Lernende, Berufsbildner/innen und Administration stehen auf der gemeinsamen Hilfeseite von `local_berufsbildung` (Callback `block_berufsbildung_berufsbildung_hilfe()` in [lib.php](lib.php), Texte unter `templates/hilfe/`, nur Deutsch).
 
-Wer beides ist, sieht beide Teile unter dem Titel «Berufsbildung». Wer weder Lehre noch Zuordnung hat, sieht nichts: Der Block bleibt leer und wird ausserhalb des Bearbeitungsmodus ausgeblendet.
+Wer keine dieser Rollen hat, sieht nichts: Der Block bleibt leer und wird ausserhalb des Bearbeitungsmodus ausgeblendet.
 
 Gezeigt werden nur die **eigenen Aufgaben** wie im Kalender (`local_berufsbildung\nachweis\faelligkeit::im_kalender_von()`): Lernende sehen nicht, was die Berufsbildnerin noch visieren muss, und umgekehrt. Die Übersichtsseiten «Meine Lehre» und «Meine Lernenden» bleiben für alles Weitere zuständig.
 

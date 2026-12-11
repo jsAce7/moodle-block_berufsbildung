@@ -26,6 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['alles_ruhig'] = 'Alles erledigt. In den nächsten sieben Tagen steht bei dir nichts an.';
+$string['badge_offen'] = '{$a} offen';
 $string['badge_ueberfaellig'] = '{$a} überfällig';
 $string['badge_woche'] = '{$a} diese Woche';
 $string['berufsbildung:addinstance'] = 'Block Berufsbildung hinzufügen';
@@ -50,6 +51,7 @@ $string['lernende_eine'] = '1 lernende Person';
 $string['naechster_schritt'] = 'Dein nächster Schritt';
 $string['nichts_faellig'] = 'Gerade ist nichts fällig.';
 $string['oeffnen'] = 'Öffnen';
+$string['offen'] = 'Offen';
 $string['pluginname'] = 'Berufsbildung';
 $string['privacy:metadata'] = 'Der Block speichert keine Daten. Er zeigt nur an, was die Plugins der Berufsbildung liefern.';
 $string['stand'] = '{$a->beruf} · Semester {$a->semester} von {$a->gesamt}';

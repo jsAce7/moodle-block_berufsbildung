@@ -8,9 +8,12 @@ Verlangt `local_berufsbildung` 2.2.0.
 
 ### Neu
 
+- **Fachvorgesetzte** sehen «Meine Abteilung»: ihre Arbeitsplatzberichte (überfällig, diese Woche, *Offen* ohne Frist) und wer jetzt in der Abteilung ist oder demnächst kommt. Den Teil liefert `local_bildungsbericht` 1.2.0 über die neue Anschlussstelle `local_berufsbildung\dashboard\teil`; der Block teilt Aufgaben jeder Herkunft gleich ein.
+- **Mehrere Rollen**: Die Teile stehen untereinander, jeder mit eigener Überschrift, in der Reihenfolge «Meine Lernenden», Teile der Plugins, «Meine Lehre». Der Block heisst dann «Berufsbildung», mit einem Teil wie dieser. Titel und Inhalt werden einmal je Aufruf berechnet.
 - **Gleiche Aufgaben gebündelt.** Haben drei oder mehr Lernende dieselbe Aufgabe mit demselben Fristtag (gleiche Quelle und Handlung), etwa die Bildungsberichte am Semesterende, erscheint sie bei Berufsbildner/innen als eine Zeile mit den ersten Profilbildern, der Zahl der Lernenden und der Frist. *Alle N zeigen* klappt die einzelnen Aufgaben mit ihrer Schaltfläche auf. Bisher füllten sie die acht Zeilen der Gruppe.
 - **Schaltflächen nennen die Handlung**, etwa *Erfassen*, *Weiter erfassen*, *Visieren*, *Abschliessen*, *Eintrag erfassen* oder *Rückmeldung geben*, aus dem neuen Feld `faelligkeit::$aktion` der Quellen (`local_bildungsbericht` 1.2.0, `local_lerndokumentation` 2.2.0). Ohne Angabe bleibt es bei *Öffnen*.
 - Behat-Test: Block für Lernende, für Berufsbildner/innen und ausgeblendet für alle anderen.
+- Template `berufsbildner` heisst jetzt `aufgaben` und dient allen Aufgabenlisten.
 
 ### Geändert
 

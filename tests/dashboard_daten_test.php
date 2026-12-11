@@ -29,6 +29,8 @@ namespace block_berufsbildung;
 use advanced_testcase;
 use block_berufsbildung\local\dashboard_daten;
 use block_berufsbildung\output\inhalt;
+use local_berufsbildung\dashboard\aufgabe;
+use local_berufsbildung\dashboard\teil;
 use local_berufsbildung\nachweis\collector;
 use local_berufsbildung\nachweis\faelligkeit;
 use local_berufsbildung\nachweis\provider;
@@ -275,10 +277,10 @@ final class dashboard_daten_test extends advanced_testcase {
         $this->assertSame(4, $sicht['anzahlwoche']);
         $this->assertCount(2, $sicht['woche']);
         $this->assertSame('Test', $sicht['woche'][0]['bezeichnung']);
-        $this->assertCount(3, $sicht['woche'][0]['eintraege']);
+        $this->assertCount(3, $sicht['woche'][0]['aufgaben']);
         $this->assertSame('Bericht Semester 4', $sicht['woche'][1]['bezeichnung']);
 
-        $kontext = inhalt::berufsbildner_kontext($sicht, $jetzt);
+        $kontext = inhalt::aufgaben_kontext($sicht, $jetzt);
         $this->assertTrue($kontext['woche'][0]['gebuendelt']);
         $this->assertSame(get_string('buendel_personen', 'block_berufsbildung', 3), $kontext['woche'][0]['buendel']['personen']);
         $this->assertCount(3, $kontext['woche'][0]['buendel']['zeilen']);
@@ -299,7 +301,7 @@ final class dashboard_daten_test extends advanced_testcase {
             $this->faelligkeit('Gespraech', $jetzt + 2 * DAYSECS, faelligkeit::AUFGABE_ZUSTAENDIGE),
         ]]));
 
-        $kontext = inhalt::berufsbildner_kontext($daten->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt), $jetzt);
+        $kontext = inhalt::aufgaben_kontext($daten->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt), $jetzt);
 
         $this->assertSame('Visieren', $kontext['woche'][0]['zeile']['aktion']);
         $this->assertSame(get_string('oeffnen', 'block_berufsbildung'), $kontext['woche'][1]['zeile']['aktion']);
@@ -325,5 +327,79 @@ final class dashboard_daten_test extends advanced_testcase {
 
         $sicht = $nachher->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt);
         $this->assertSame(['Neu'], array_column($sicht['woche'], 'bezeichnung'));
+    }
+
+    /**
+     * Ein Teil wie der des Bildungsberichts fuer Fachvorgesetzte.
+     *
+     * @param int $lernendeid
+     * @param int $jetzt
+     * @return teil
+     */
+    private function abteilung(int $lernendeid, int $jetzt): teil {
+        return new teil(
+            'test_abteilung',
+            'Meine Abteilung',
+            [
+                new aufgabe($lernendeid, 'Arbeitsplatzbericht Montage', 'https://example.org/a', 'Ausfüllen', $jetzt - 2 * DAYSECS),
+                new aufgabe(
+                    $lernendeid,
+                    'Arbeitsplatzbericht Lager',
+                    'https://example.org/b',
+                    'Gespräch bestätigen',
+                    null,
+                    'abgeschlossen am Mo, 07.12.'
+                ),
+            ],
+            [['titel' => 'Jetzt in der Abteilung', 'eintraege' => [['lernendeid' => $lernendeid, 'text' => 'Montage · bis Fr']]]],
+            new \moodle_url('/local/bildungsbericht/apb.php'),
+            'Zu meinen Arbeitsplatzberichten'
+        );
+    }
+
+    public function test_nur_fachvorgesetzt_heisst_der_block_wie_der_teil(): void {
+        $this->resetAfterTest();
+        $jetzt = time();
+        $fv = $this->getDataGenerator()->create_user();
+        $lernende = $this->lernende();
+        $daten = new dashboard_daten(
+            $this->collector([]),
+            fn (int $userid): array => [$this->abteilung((int) $lernende->id, $jetzt)]
+        );
+
+        $ergebnis = inhalt::erstellen((int) $fv->id, $daten, $jetzt);
+
+        $this->assertSame('Meine Abteilung', $ergebnis['titel']);
+        $this->assertStringContainsString('Ausfüllen', $ergebnis['html']);
+        $this->assertStringContainsString('Gespräch bestätigen', $ergebnis['html']);
+        $this->assertStringContainsString('abgeschlossen am Mo, 07.12.', $ergebnis['html']);
+        $this->assertStringContainsString('Jetzt in der Abteilung', $ergebnis['html']);
+        $this->assertStringContainsString(get_string('badge_offen', 'block_berufsbildung', 1), $ergebnis['html']);
+        // Ein Teil allein: keine eigene Ueberschrift.
+        $this->assertStringNotContainsString('<h4', $ergebnis['html']);
+
+        $teil = $daten->fuer_teile((int) $fv->id, $jetzt)[0];
+        $this->assertSame(1, $teil['anzahlueberfaellig']);
+        $this->assertSame(1, $teil['anzahloffen']);
+    }
+
+    public function test_mehrere_rollen_mit_ueberschriften_in_fester_reihenfolge(): void {
+        $this->resetAfterTest();
+        $jetzt = time();
+        [$berufsbildnerin, $lernende] = $this->berufsbildnerin_mit(1);
+        $daten = new dashboard_daten(
+            $this->collector([]),
+            fn (int $userid): array => [$this->abteilung((int) $lernende[0]->id, $jetzt)]
+        );
+
+        $ergebnis = inhalt::erstellen((int) $berufsbildnerin->id, $daten, $jetzt);
+
+        $this->assertSame(get_string('pluginname', 'block_berufsbildung'), $ergebnis['titel']);
+        $html = $ergebnis['html'];
+        $lernendenpos = strpos($html, '<h4 class="h5 mb-2">' . get_string('titel_berufsbildner', 'block_berufsbildung') . '</h4>');
+        $abteilungpos = strpos($html, '<h4 class="h5 mb-2">Meine Abteilung</h4>');
+        $this->assertNotFalse($lernendenpos);
+        $this->assertNotFalse($abteilungpos);
+        $this->assertLessThan($abteilungpos, $lernendenpos);
     }
 }

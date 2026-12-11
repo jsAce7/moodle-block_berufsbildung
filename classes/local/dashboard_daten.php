@@ -27,6 +27,8 @@ declare(strict_types=1);
 namespace block_berufsbildung\local;
 
 use local_berufsbildung\api;
+use local_berufsbildung\dashboard\aufgabe;
+use local_berufsbildung\dashboard\teil;
 use local_berufsbildung\hook\faelligkeiten_geaendert;
 use local_berufsbildung\hook_callbacks;
 use local_berufsbildung\nachweis\collector;
@@ -63,14 +65,22 @@ class dashboard_daten {
     /** @var collector|null Erst bei Bedarf gebaut, siehe collector(). */
     private ?collector $collector;
 
+    /** @var callable|null Liefert die Teile der Plugins, siehe fuer_teile(). */
+    private $teilequelle;
+
+    /** @var array|null Namen der Quellen, beim ersten Gebrauch geholt. */
+    private ?array $quellennamen = null;
+
     /**
      * Kein new im Standardwert (Konvention von local_berufsbildung): der
      * Collector bindet die lib.php aller Plugins ein.
      *
      * @param collector|null $collector Fuer Tests mit eigenen Quellen
+     * @param callable|null $teilequelle Fuer Tests: fn(int $userid): teil[], sonst teil::alle()
      */
-    public function __construct(?collector $collector = null) {
+    public function __construct(?collector $collector = null, ?callable $teilequelle = null) {
         $this->collector = $collector;
+        $this->teilequelle = $teilequelle;
     }
 
     /**
@@ -222,13 +232,9 @@ class dashboard_daten {
      * Aufgaben bei allen heute zugeordneten Lernenden. Null ohne laufende
      * Zuordnung.
      *
-     * Gleiche Aufgaben mit derselben Frist bei mindestens BUENDELN_AB
-     * Lernenden kommen als ein Buendel (siehe buendeln()).
-     *
      * @param int $userid
      * @param int|null $jetzt
-     * @return array|null anzahllernende, anzahlueberfaellig, ueberfaellig,
-     *         anzahlwoche, woche (je Liste von Buendeln), spaeter (Anzahl)
+     * @return array|null anzahllernende und die Einteilung aus einteilen()
      */
     public function fuer_berufsbildner(int $userid, ?int $jetzt = null): ?array {
         $jetzt ??= time();
@@ -240,10 +246,7 @@ class dashboard_daten {
             return null;
         }
 
-        $wochenende = faelligkeit::ueberfaellig_ab($jetzt + self::TAGE_WOCHE * DAYSECS);
-        $ueberfaellig = [];
-        $woche = [];
-        $spaeter = 0;
+        $aufgaben = [];
         foreach ($lernende as $lernendeid) {
             try {
                 $faelligkeiten = $this->faelligkeiten($userid, (int) $lernendeid);
@@ -252,75 +255,130 @@ class dashboard_daten {
                 continue;
             }
             foreach ($faelligkeiten as $faelligkeit) {
-                if (!$faelligkeit->im_kalender_von(false)) {
-                    continue;
-                }
-                $eintrag = ['lernendeid' => (int) $lernendeid, 'faelligkeit' => $faelligkeit];
-                if ($faelligkeit->ist_ueberfaellig($jetzt)) {
-                    $ueberfaellig[] = $eintrag;
-                } else if ($faelligkeit->datum < $wochenende) {
-                    $woche[] = $eintrag;
-                } else {
-                    $spaeter++;
+                if ($faelligkeit->im_kalender_von(false)) {
+                    $aufgaben[] = $this->als_aufgabe((int) $lernendeid, $faelligkeit);
                 }
             }
         }
 
+        return ['anzahllernende' => count($lernende)] + self::einteilen($aufgaben, $jetzt);
+    }
+
+    /**
+     * Eine Faelligkeit als Aufgabe. Gebuendelt wird nach Quelle und
+     * Handlung; heissen die Aufgaben eines Buendels verschieden ("...,
+     * Semester 3" und "..., Semester 5"), traegt es den Namen der Quelle.
+     *
+     * @param int $lernendeid
+     * @param faelligkeit $faelligkeit
+     * @return aufgabe
+     */
+    private function als_aufgabe(int $lernendeid, faelligkeit $faelligkeit): aufgabe {
+        return new aufgabe(
+            $lernendeid,
+            $faelligkeit->bezeichnung,
+            $faelligkeit->url,
+            $faelligkeit->aktion ?? get_string('oeffnen', 'block_berufsbildung'),
+            $faelligkeit->datum,
+            null,
+            $faelligkeit->quellekey . '|' . ($faelligkeit->aktion ?? ''),
+            ($this->quellennamen ??= $this->collector()->get_quelle_namen())[$faelligkeit->quellekey] ?? null
+        );
+    }
+
+    /**
+     * Die Teile der aufsetzenden Plugins (local_berufsbildung\dashboard\teil),
+     * etwa "Meine Abteilung" fuer Fachvorgesetzte, je mit der Einteilung
+     * ihrer Aufgaben.
+     *
+     * @param int $userid
+     * @param int|null $jetzt
+     * @return array Liste von ['teil' => teil] + einteilen()
+     */
+    public function fuer_teile(int $userid, ?int $jetzt = null): array {
+        $jetzt ??= time();
+        $teile = $this->teilequelle !== null ? ($this->teilequelle)($userid) : teil::alle($userid);
+
+        return array_map(
+            static fn (teil $teil): array => ['teil' => $teil] + self::einteilen($teil->aufgaben, $jetzt),
+            $teile
+        );
+    }
+
+    /**
+     * Teilt Aufgaben ein: ueberfaellig, diese Woche (sieben Tage), ohne
+     * Frist und spaeter (nur gezaehlt), die Listen gebuendelt.
+     *
+     * @param aufgabe[] $aufgaben
+     * @param int $jetzt
+     * @return array anzahlueberfaellig, ueberfaellig, anzahlwoche, woche,
+     *         anzahloffen, offen (je Liste von Buendeln, siehe buendeln()), spaeter
+     */
+    public static function einteilen(array $aufgaben, int $jetzt): array {
+        $wochenende = faelligkeit::ueberfaellig_ab($jetzt + self::TAGE_WOCHE * DAYSECS);
+        $ueberfaellig = [];
+        $woche = [];
+        $offen = [];
+        $spaeter = 0;
+        foreach ($aufgaben as $aufgabe) {
+            if ($aufgabe->frist === null) {
+                $offen[] = $aufgabe;
+            } else if ($jetzt >= faelligkeit::ueberfaellig_ab($aufgabe->frist)) {
+                $ueberfaellig[] = $aufgabe;
+            } else if ($aufgabe->frist < $wochenende) {
+                $woche[] = $aufgabe;
+            } else {
+                $spaeter++;
+            }
+        }
+
         return [
-            'anzahllernende' => count($lernende),
             'anzahlueberfaellig' => count($ueberfaellig),
-            'ueberfaellig' => $this->buendeln($ueberfaellig),
+            'ueberfaellig' => self::buendeln($ueberfaellig),
             'anzahlwoche' => count($woche),
-            'woche' => $this->buendeln($woche),
+            'woche' => self::buendeln($woche),
+            'anzahloffen' => count($offen),
+            'offen' => self::buendeln($offen),
             'spaeter' => $spaeter,
         ];
     }
 
     /**
-     * Fasst gleiche Aufgaben zusammen: dieselbe Quelle, dieselbe
-     * Schaltflaeche und derselbe Fristtag. Erst ab BUENDELN_AB Eintraegen,
-     * sonst bleibt jeder Eintrag ein Buendel fuer sich. Sortiert nach Frist.
+     * Fasst gleiche Aufgaben zusammen: derselbe Buendel-Schluessel und
+     * derselbe Fristtag (oder beide ohne Frist). Erst ab BUENDELN_AB
+     * Aufgaben, sonst bleibt jede ein Buendel fuer sich. Sortiert nach Frist,
+     * Aufgaben ohne Frist in ihrer Reihenfolge.
      *
-     * Die Bezeichnung eines Buendels ist die gemeinsame der Aufgaben, sonst
-     * der Name der Quelle - "Bildungsbericht, Semester 3" und "..., Semester
-     * 5" werden zu "Bildungsbericht".
-     *
-     * @param array $eintraege Liste von [lernendeid, faelligkeit]
-     * @return array Liste von [bezeichnung, datum, eintraege]
+     * @param aufgabe[] $aufgaben
+     * @return array Liste von [bezeichnung, frist (int|null), aufgaben]
      */
-    private function buendeln(array $eintraege): array {
+    private static function buendeln(array $aufgaben): array {
         $gruppen = [];
-        foreach ($eintraege as $eintrag) {
-            $faelligkeit = $eintrag['faelligkeit'];
-            $schluessel = $faelligkeit->quellekey . '|' . ($faelligkeit->aktion ?? '') . '|'
-                . faelligkeit::ueberfaellig_ab($faelligkeit->datum);
-            $gruppen[$schluessel][] = $eintrag;
+        foreach ($aufgaben as $nr => $aufgabe) {
+            $schluessel = $aufgabe->buendel === ''
+                ? 'einzeln|' . $nr
+                : $aufgabe->buendel . '|' . ($aufgabe->frist !== null ? faelligkeit::ueberfaellig_ab($aufgabe->frist) : '');
+            $gruppen[$schluessel][] = $aufgabe;
         }
 
         $buendel = [];
         foreach ($gruppen as $gruppe) {
             if (count($gruppe) < self::BUENDELN_AB) {
-                foreach ($gruppe as $eintrag) {
-                    $buendel[] = [
-                        'bezeichnung' => $eintrag['faelligkeit']->bezeichnung,
-                        'datum' => $eintrag['faelligkeit']->datum,
-                        'eintraege' => [$eintrag],
-                    ];
+                foreach ($gruppe as $aufgabe) {
+                    $buendel[] = ['bezeichnung' => $aufgabe->bezeichnung, 'frist' => $aufgabe->frist, 'aufgaben' => [$aufgabe]];
                 }
                 continue;
             }
-            usort($gruppe, static fn (array $a, array $b): int => $a['faelligkeit']->datum <=> $b['faelligkeit']->datum);
-            $erste = $gruppe[0]['faelligkeit'];
-            $bezeichnungen = array_unique(array_map(static fn (array $e): string => $e['faelligkeit']->bezeichnung, $gruppe));
+            usort($gruppe, static fn (aufgabe $a, aufgabe $b): int => (int) $a->frist <=> (int) $b->frist);
+            $bezeichnungen = array_unique(array_map(static fn (aufgabe $a): string => $a->bezeichnung, $gruppe));
             $buendel[] = [
-                'bezeichnung' => count($bezeichnungen) === 1
-                    ? $erste->bezeichnung
-                    : ($this->collector()->get_quelle_namen()[$erste->quellekey] ?? $erste->bezeichnung),
-                'datum' => $erste->datum,
-                'eintraege' => $gruppe,
+                'bezeichnung' => count($bezeichnungen) === 1 ? $gruppe[0]->bezeichnung : $gruppe[0]->buendelname,
+                'frist' => $gruppe[0]->frist,
+                'aufgaben' => $gruppe,
             ];
         }
-        usort($buendel, static fn (array $a, array $b): int => $a['datum'] <=> $b['datum']);
+        // Stabil nach Frist; ohne Frist ans Ende.
+        usort($buendel, static fn (array $a, array $b): int => ($a['frist'] ?? PHP_INT_MAX) <=> ($b['frist'] ?? PHP_INT_MAX));
 
         return $buendel;
     }

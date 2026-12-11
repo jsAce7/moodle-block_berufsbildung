@@ -27,21 +27,103 @@ declare(strict_types=1);
 namespace block_berufsbildung\output;
 
 use block_berufsbildung\local\dashboard_daten;
+use local_berufsbildung\dashboard\aufgabe;
 use local_berufsbildung\nachweis\faelligkeit;
 use local_berufsbildung\output\semester_stepper;
 use moodle_url;
 
 /**
- * Zwei Teile, je nach Rolle: "Meine Lehre" fuer Lernende, "Meine Lernenden"
- * fuer Berufsbildner/innen. Wer beides ist, sieht beide.
+ * Teile je nach Rolle, in dieser Reihenfolge: "Meine Lernenden" fuer
+ * Berufsbildner/innen, die Teile aufsetzender Plugins (etwa "Meine
+ * Abteilung" fuer Fachvorgesetzte), "Meine Lehre" fuer Lernende. Zuerst,
+ * was man fuer andere erledigen muss.
+ *
+ * Mit einem Teil traegt der Block dessen Titel, mit mehreren "Berufsbildung"
+ * und jeder Teil eine eigene Ueberschrift.
  */
 class inhalt {
     /** Hoechstens so viele Zeilen je Gruppe bei Berufsbildner/innen. */
     const MAX_ZEILEN = 8;
 
     /**
-     * Das HTML des Blocks, leer, wenn es fuer diese Person nichts gibt -
-     * dann blendet Moodle den Block ausserhalb des Bearbeitungsmodus aus.
+     * Titel und HTML des Blocks. Das HTML ist leer, wenn es fuer diese
+     * Person nichts gibt - dann blendet Moodle den Block ausserhalb des
+     * Bearbeitungsmodus aus; der Titel ist dann null.
+     *
+     * @param int $userid
+     * @param dashboard_daten|null $daten
+     * @param int|null $jetzt
+     * @return array ['titel' => string|null, 'html' => string]
+     */
+    public static function erstellen(int $userid, ?dashboard_daten $daten = null, ?int $jetzt = null): array {
+        global $OUTPUT;
+
+        $daten ??= new dashboard_daten();
+        $jetzt ??= time();
+
+        // Je Teil: Titel, Template und Kontext.
+        $teile = [];
+        $berufsbildner = $daten->fuer_berufsbildner($userid, $jetzt);
+        if ($berufsbildner !== null) {
+            $teile[] = [
+                get_string('titel_berufsbildner', 'block_berufsbildung'),
+                'block_berufsbildung/aufgaben',
+                self::aufgaben_kontext(
+                    $berufsbildner,
+                    $jetzt,
+                    $berufsbildner['anzahllernende'] === 1
+                        ? get_string('lernende_eine', 'block_berufsbildung')
+                        : get_string('lernende_anzahl', 'block_berufsbildung', $berufsbildner['anzahllernende']),
+                    [],
+                    (new moodle_url('/local/berufsbildung/meine_lernenden.php'))->out(false),
+                    get_string('zu_meine_lernenden', 'block_berufsbildung')
+                ),
+            ];
+        }
+        foreach ($daten->fuer_teile($userid, $jetzt) as $eingeteilt) {
+            $teil = $eingeteilt['teil'];
+            $teile[] = [
+                $teil->titel,
+                'block_berufsbildung/aufgaben',
+                self::aufgaben_kontext(
+                    $eingeteilt,
+                    $jetzt,
+                    '',
+                    $teil->listen,
+                    $teil->link !== null ? $teil->link->out(false) : '',
+                    $teil->linktext
+                ),
+            ];
+        }
+        $lernende = $daten->fuer_lernende($userid, $jetzt);
+        if ($lernende !== null) {
+            $teile[] = [
+                get_string('titel_lernende', 'block_berufsbildung'),
+                'block_berufsbildung/lernende',
+                self::lernende_kontext($lernende, $jetzt),
+            ];
+        }
+
+        if (empty($teile)) {
+            return ['titel' => null, 'html' => ''];
+        }
+        $mehrere = count($teile) > 1;
+        $html = '';
+        foreach ($teile as $nr => [$titel, $template, $kontext]) {
+            $html .= $OUTPUT->render_from_template($template, $kontext + [
+                'ueberschrift' => $mehrere ? $titel : '',
+                'abstand' => $nr > 0,
+            ]);
+        }
+
+        return [
+            'titel' => $mehrere ? get_string('pluginname', 'block_berufsbildung') : $teile[0][0],
+            'html' => $html,
+        ];
+    }
+
+    /**
+     * Nur das HTML, siehe erstellen().
      *
      * @param int $userid
      * @param dashboard_daten|null $daten
@@ -49,25 +131,7 @@ class inhalt {
      * @return string
      */
     public static function render(int $userid, ?dashboard_daten $daten = null, ?int $jetzt = null): string {
-        global $OUTPUT;
-
-        $daten ??= new dashboard_daten();
-        $jetzt ??= time();
-        $html = '';
-
-        $berufsbildner = $daten->fuer_berufsbildner($userid, $jetzt);
-        if ($berufsbildner !== null) {
-            $html .= $OUTPUT->render_from_template(
-                'block_berufsbildung/berufsbildner',
-                self::berufsbildner_kontext($berufsbildner, $jetzt)
-            );
-        }
-        $lernende = $daten->fuer_lernende($userid, $jetzt);
-        if ($lernende !== null) {
-            $html .= $OUTPUT->render_from_template('block_berufsbildung/lernende', self::lernende_kontext($lernende, $jetzt));
-        }
-
-        return $html;
+        return self::erstellen($userid, $daten, $jetzt)['html'];
     }
 
     /**
@@ -136,36 +200,76 @@ class inhalt {
     }
 
     /**
-     * Template-Daten fuer Berufsbildner/innen.
+     * Template-Daten fuer eine Aufgabenliste: Berufsbildner/innen oder der
+     * Teil eines Plugins.
      *
-     * @param array $daten Aus dashboard_daten::fuer_berufsbildner()
+     * @param array $daten Einteilung aus dashboard_daten::einteilen()
      * @param int $jetzt
+     * @param string $zusatz Weiteres Badge, z.B. "12 Lernende", leer ohne
+     * @param array $listen Aus teil::$listen
+     * @param string $link
+     * @param string $linktext
      * @return array
      */
-    public static function berufsbildner_kontext(array $daten, int $jetzt): array {
-        $ueberfaellig = array_slice($daten['ueberfaellig'], 0, self::MAX_ZEILEN);
-        $woche = array_slice($daten['woche'], 0, self::MAX_ZEILEN);
-        $weitere = self::anzahl_aufgaben(array_slice($daten['ueberfaellig'], self::MAX_ZEILEN))
-            + self::anzahl_aufgaben(array_slice($daten['woche'], self::MAX_ZEILEN))
-            + $daten['spaeter'];
+    public static function aufgaben_kontext(
+        array $daten,
+        int $jetzt,
+        string $zusatz = '',
+        array $listen = [],
+        string $link = '',
+        string $linktext = ''
+    ): array {
+        $gruppen = [];
+        $weitere = $daten['spaeter'];
+        foreach (['ueberfaellig', 'woche', 'offen'] as $gruppe) {
+            $gruppen[$gruppe] = array_slice($daten[$gruppe], 0, self::MAX_ZEILEN);
+            $weitere += self::anzahl_aufgaben(array_slice($daten[$gruppe], self::MAX_ZEILEN));
+        }
 
         return [
             'anzahlueberfaellig' => $daten['anzahlueberfaellig'],
-            'hasueberfaellig' => !empty($ueberfaellig),
-            'ueberfaellig' => self::zeilen($ueberfaellig, $jetzt, true),
+            'hasueberfaellig' => !empty($gruppen['ueberfaellig']),
+            'ueberfaellig' => self::zeilen($gruppen['ueberfaellig'], $jetzt, true),
             'anzahlwoche' => $daten['anzahlwoche'],
-            'haswoche' => !empty($woche),
-            'woche' => self::zeilen($woche, $jetzt, false),
-            'lernende' => $daten['anzahllernende'] === 1
-                ? get_string('lernende_eine', 'block_berufsbildung')
-                : get_string('lernende_anzahl', 'block_berufsbildung', $daten['anzahllernende']),
-            'allesruhig' => empty($ueberfaellig) && empty($woche),
+            'haswoche' => !empty($gruppen['woche']),
+            'woche' => self::zeilen($gruppen['woche'], $jetzt, false),
+            'anzahloffen' => $daten['anzahloffen'],
+            'hasoffen' => !empty($gruppen['offen']),
+            'offen' => self::zeilen($gruppen['offen'], $jetzt, false),
+            'hasbadges' => !empty($gruppen['ueberfaellig']) || !empty($gruppen['woche']) || !empty($gruppen['offen'])
+                || $zusatz !== '',
+            'haszusatz' => $zusatz !== '',
+            'zusatz' => $zusatz,
+            'allesruhig' => empty($gruppen['ueberfaellig']) && empty($gruppen['woche']) && empty($gruppen['offen']),
+            'haslisten' => !empty($listen),
+            'listen' => self::listen($listen),
             'hasweitere' => $weitere > 0,
             'weitere' => $weitere === 1
                 ? get_string('weitere_eine', 'block_berufsbildung')
                 : get_string('weitere_anzahl', 'block_berufsbildung', $weitere),
-            'meinelernendeurl' => (new moodle_url('/local/berufsbildung/meine_lernenden.php'))->out(false),
+            'haslink' => $link !== '',
+            'link' => $link,
+            'linktext' => $linktext,
         ];
+    }
+
+    /**
+     * Die Listen eines Teils mit Profilbild und Name.
+     *
+     * @param array $listen Aus teil::$listen
+     * @return array
+     */
+    private static function listen(array $listen): array {
+        $ergebnis = [];
+        foreach ($listen as $liste) {
+            $eintraege = [];
+            foreach ($liste['eintraege'] as $eintrag) {
+                $eintraege[] = self::person((int) $eintrag['lernendeid']) + ['text' => (string) $eintrag['text']];
+            }
+            $ergebnis[] = ['titel' => (string) $liste['titel'], 'eintraege' => $eintraege];
+        }
+
+        return $ergebnis;
     }
 
     /**
@@ -175,14 +279,14 @@ class inhalt {
      * @return int
      */
     private static function anzahl_aufgaben(array $buendel): int {
-        return array_sum(array_map(static fn (array $b): int => count($b['eintraege']), $buendel));
+        return array_sum(array_map(static fn (array $b): int => count($b['aufgaben']), $buendel));
     }
 
     /**
      * Die Zeilen einer Gruppe: ein Buendel mit einer Aufgabe als einfache
      * Zeile, sonst als Sammelzeile, die die einzelnen Aufgaben aufklappt.
      *
-     * @param array $buendel Aus dashboard_daten::fuer_berufsbildner()
+     * @param array $buendel Aus dashboard_daten::einteilen()
      * @param int $jetzt
      * @param bool $primaer Schaltflaeche gefuellt (ueberfaellig) statt umrandet
      * @return array
@@ -191,21 +295,26 @@ class inhalt {
         $zeilen = [];
         foreach ($buendel as $einzelbuendel) {
             $einzelne = array_map(
-                static fn (array $e): array => self::zeile($e['lernendeid'], $e['faelligkeit'], $jetzt, $primaer),
-                $einzelbuendel['eintraege']
+                static fn (aufgabe $a): array => self::zeile($a, $jetzt, $primaer),
+                $einzelbuendel['aufgaben']
             );
             if (count($einzelne) === 1) {
                 $zeilen[] = ['gebuendelt' => false, 'zeile' => $einzelne[0]];
                 continue;
             }
-            $anzahlpersonen = count(array_unique(array_column($einzelbuendel['eintraege'], 'lernendeid')));
+            $anzahlpersonen = count(array_unique(array_map(
+                static fn (aufgabe $a): int => $a->lernendeid,
+                $einzelbuendel['aufgaben']
+            )));
             $zeilen[] = [
                 'gebuendelt' => true,
                 'buendel' => [
                     'id' => \html_writer::random_id('block-berufsbildung-buendel'),
                     'text' => $einzelbuendel['bezeichnung'],
                     'personen' => get_string('buendel_personen', 'block_berufsbildung', $anzahlpersonen),
-                    'wann' => self::wann($einzelbuendel['datum'], $jetzt),
+                    'wann' => $einzelbuendel['frist'] !== null
+                        ? self::wann($einzelbuendel['frist'], $jetzt)
+                        : ($einzelbuendel['aufgaben'][0]->hinweis ?? ''),
                     'bilder' => implode('', array_column(array_slice($einzelne, 0, 3), 'bild')),
                     'anzeigen' => get_string('buendel_anzeigen', 'block_berufsbildung', count($einzelne)),
                     'primaer' => $primaer,
@@ -220,25 +329,35 @@ class inhalt {
     /**
      * Eine Zeile der Aufgabenliste.
      *
-     * @param int $lernendeid
-     * @param faelligkeit $faelligkeit
+     * @param aufgabe $aufgabe
      * @param int $jetzt
      * @param bool $primaer
      * @return array
      */
-    private static function zeile(int $lernendeid, faelligkeit $faelligkeit, int $jetzt, bool $primaer): array {
+    private static function zeile(aufgabe $aufgabe, int $jetzt, bool $primaer): array {
+        return self::person($aufgabe->lernendeid) + [
+            'text' => $aufgabe->bezeichnung,
+            'wann' => $aufgabe->frist !== null ? self::wann($aufgabe->frist, $jetzt) : ($aufgabe->hinweis ?? ''),
+            'url' => $aufgabe->url,
+            'aktion' => $aufgabe->aktion,
+            'primaer' => $primaer,
+        ];
+    }
+
+    /**
+     * Profilbild und Name einer Person.
+     *
+     * @param int $userid
+     * @return array bild, name
+     */
+    private static function person(int $userid): array {
         global $OUTPUT;
 
-        $person = \core_user::get_user($lernendeid);
+        $person = \core_user::get_user($userid);
 
         return [
             'bild' => $person !== false ? $OUTPUT->user_picture($person, ['size' => 35, 'link' => false, 'alttext' => false]) : '',
             'name' => $person !== false ? fullname($person) : '',
-            'text' => $faelligkeit->bezeichnung,
-            'wann' => self::wann($faelligkeit->datum, $jetzt),
-            'url' => $faelligkeit->url,
-            'aktion' => self::aktion($faelligkeit),
-            'primaer' => $primaer,
         ];
     }
 

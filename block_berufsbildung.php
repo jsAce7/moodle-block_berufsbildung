@@ -23,12 +23,12 @@
  */
 
 use block_berufsbildung\output\inhalt;
-use local_berufsbildung\hook_callbacks;
 
 /**
- * Zeigt Lernenden ihren naechsten Schritt und Berufsbildner/innen ihre
- * Aufgaben. Gedacht fuer den Hauptbereich des Dashboards; ohne laufende
- * Lehre oder Zuordnung bleibt er leer und damit ausgeblendet.
+ * Zeigt Lernenden ihren naechsten Schritt, Berufsbildner/innen und
+ * Fachvorgesetzten ihre Aufgaben. Gedacht fuer den Hauptbereich des
+ * Dashboards; wer keine dieser Rollen hat, sieht einen leeren und damit
+ * ausgeblendeten Block.
  */
 class block_berufsbildung extends block_base {
     /**
@@ -38,23 +38,34 @@ class block_berufsbildung extends block_base {
         $this->title = get_string('pluginname', 'block_berufsbildung');
     }
 
+    /** @var array|null Titel und HTML aus inhalt::erstellen(), einmal je Aufruf. */
+    private ?array $ergebnis = null;
+
     /**
-     * Der Titel nennt, was der Block zeigt: "Meine Lernenden", "Meine Lehre",
-     * wer beides ist, sieht "Berufsbildung".
+     * Der Titel nennt, was der Block zeigt: mit einem Teil dessen Titel
+     * ("Meine Lernenden", "Meine Abteilung", "Meine Lehre"), mit mehreren
+     * "Berufsbildung". Dafuer wird der Inhalt schon hier berechnet;
+     * get_content() verwendet ihn.
      */
     public function specialization() {
+        $this->title = $this->ergebnis()['titel'] ?? get_string('pluginname', 'block_berufsbildung');
+    }
+
+    /**
+     * Titel und HTML fuer die angemeldete Person, einmal berechnet.
+     *
+     * @return array ['titel' => string|null, 'html' => string]
+     */
+    private function ergebnis(): array {
         global $USER;
 
-        if (!isloggedin() || isguestuser()) {
-            return;
+        if ($this->ergebnis === null) {
+            $this->ergebnis = isloggedin() && !isguestuser()
+                ? inhalt::erstellen((int) $USER->id)
+                : ['titel' => null, 'html' => ''];
         }
-        $lernende = hook_callbacks::sieht_meine_lernenden((int) $USER->id);
-        $lehre = hook_callbacks::sieht_meine_lehre((int) $USER->id);
-        if ($lernende && !$lehre) {
-            $this->title = get_string('titel_berufsbildner', 'block_berufsbildung');
-        } else if ($lehre && !$lernende) {
-            $this->title = get_string('titel_lernende', 'block_berufsbildung');
-        }
+
+        return $this->ergebnis;
     }
 
     /**
@@ -90,18 +101,12 @@ class block_berufsbildung extends block_base {
      * @return stdClass
      */
     public function get_content() {
-        global $USER;
-
         if ($this->content !== null) {
             return $this->content;
         }
         $this->content = new stdClass();
-        $this->content->text = '';
+        $this->content->text = $this->ergebnis()['html'];
         $this->content->footer = '';
-        if (!isloggedin() || isguestuser()) {
-            return $this->content;
-        }
-        $this->content->text = inhalt::render((int) $USER->id);
 
         return $this->content;
     }
