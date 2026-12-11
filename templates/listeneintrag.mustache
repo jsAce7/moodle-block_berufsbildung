@@ -16,8 +16,9 @@
 {{!
     @template block_berufsbildung/listeneintrag
 
-    Ein Eintrag der Aufgabenliste: eine einzelne Aufgabe oder ein Buendel
-    gleicher Aufgaben, das die einzelnen aufklappt.
+    Inhalt eines Eintrags der Aufgabenliste: eine einzelne Aufgabe oder ein
+    Buendel gleicher Aufgaben, das die einzelnen aufklappt. Das umgebende
+    <li class="list-group-item"> setzt block_berufsbildung/aufgaben.
 
     Context variables required for this template:
     * gebuendelt - bool
@@ -33,7 +34,7 @@
                 "wann": "in 6 Tagen, Do, 17.12.", "url": "#", "aktion": "Erfassen", "primaer": false}]}
     }
 }}
-<li class="list-group-item px-3">
+<div class="block-berufsbildung-eintrag">
     {{^gebuendelt}}{{#zeile}}{{> block_berufsbildung/zeile }}{{/zeile}}{{/gebuendelt}}
     {{#gebuendelt}}{{#buendel}}
     <div class="d-flex align-items-center gap-3">
@@ -51,4 +52,4 @@
         {{/zeilen}}
     </ul>
     {{/buendel}}{{/gebuendelt}}
-</li>
+</div>

@@ -84,7 +84,7 @@
     <h5 class="h6 fw-bold text-danger-emphasis bg-danger-subtle rounded px-3 py-2 mb-0">{{#str}} ueberfaellig, block_berufsbildung {{/str}}</h5>
     <ul class="list-group list-group-flush mb-3">
         {{#ueberfaellig}}
-        {{> block_berufsbildung/listeneintrag }}
+        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
         {{/ueberfaellig}}
     </ul>
     {{/hasueberfaellig}}
@@ -92,7 +92,7 @@
     <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} diese_woche, block_berufsbildung {{/str}}</h5>
     <ul class="list-group list-group-flush mb-3">
         {{#woche}}
-        {{> block_berufsbildung/listeneintrag }}
+        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
         {{/woche}}
     </ul>
     {{/haswoche}}
@@ -100,7 +100,7 @@
     <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} offen, block_berufsbildung {{/str}}</h5>
     <ul class="list-group list-group-flush mb-3">
         {{#offen}}
-        {{> block_berufsbildung/listeneintrag }}
+        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
         {{/offen}}
     </ul>
     {{/hasoffen}}
