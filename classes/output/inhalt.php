@@ -191,9 +191,20 @@ class inhalt {
             $dauer = max(1, $einsatz['bis'] - $einsatz['von']);
             $vorbei = min(100, max(0, (int) round(100 * ($jetzt - $einsatz['von']) / $dauer)));
             $wochen = (int) ceil(max(0, $einsatz['bis'] - $jetzt) / WEEKSECS);
+            $bis = get_string('einsatz_bis', 'block_berufsbildung', self::datum($einsatz['bis']));
+            if ($einsatz['folge'] !== null) {
+                // Schliesst der naechste direkt an, genuegt sein Name; sonst mit Datum.
+                $anschliessend = usergetmidnight($einsatz['folge']['von']) <= usergetmidnight($einsatz['bis']) + DAYSECS;
+                $bis .= ' · ' . ($anschliessend
+                    ? get_string('einsatz_danach', 'block_berufsbildung', $einsatz['folge']['name'])
+                    : get_string('einsatz_danach_ab', 'block_berufsbildung', (object) [
+                        'name' => $einsatz['folge']['name'],
+                        'datum' => self::datum($einsatz['folge']['von']),
+                    ]));
+            }
             $kontext['einsatz'] = [
                 'name' => $einsatz['name'],
-                'bis' => get_string('einsatz_bis', 'block_berufsbildung', self::datum($einsatz['bis'])),
+                'bis' => $bis,
                 'rest' => $wochen === 1
                     ? get_string('einsatz_rest_woche', 'block_berufsbildung')
                     : get_string('einsatz_rest_wochen', 'block_berufsbildung', $wochen),

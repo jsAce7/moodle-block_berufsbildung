@@ -2,7 +2,7 @@
 
 Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login ihren nächsten Schritt, Berufsbildner/innen ihre offenen Aufgaben bei allen zugeordneten Lernenden.
 
-> **Status:** Version 0.3.0, `MATURITY_BETA`, für Moodle 5.3 LTS. Siehe [CHANGELOG.md](CHANGELOG.md).
+> **Status:** Version 0.4.0, `MATURITY_BETA`, für Moodle 5.3 LTS. Siehe [CHANGELOG.md](CHANGELOG.md).
 
 ## Was der Block zeigt
 
@@ -10,8 +10,8 @@ Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login i
 
 - Beruf, Semester und die Semesterleiste aus `local_berufsbildung`,
 - **Dein nächster Schritt**: die früheste eigene Fälligkeit mit Schaltfläche; ist etwas überfällig, stattdessen ein Kasten **Überfällig** mit allen überfälligen (Fristen rot), je mit Schaltfläche,
-- **Jetzt im Einsatz**: der laufende Einsatz aus dem Versetzungsplan mit Restdauer,
-- **Demnächst**: nur Kommendes, also die nächsten eigenen Aufgaben, Ende des laufenden und Beginn des nächsten Einsatzes, höchstens drei,
+- **Jetzt im Einsatz**: der laufende Einsatz aus dem Versetzungsplan mit Restdauer und dem nächsten («bis So, 20.12. · danach Betriebsferien»),
+- **Demnächst**: die nächsten eigenen Aufgaben, höchstens drei; ohne laufenden Einsatz auch die nächste Station,
 - Link auf «Meine Lehre».
 
 **Berufsbildner/innen** (Titel «Meine Lernenden»), solange sie mindestens eine laufende Zuordnung haben:

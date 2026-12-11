@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Plugin werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.4.0] — 2026-12-11
+
+### Geändert
+
+- **Einsatzwechsel nur noch im Einsatzkasten** (Lernende): «bis So, 20.12. · danach Betriebsferien», mit Datum, wenn der nächste nicht direkt anschliesst. «Demnächst» wiederholte Ende und Beginn bisher als zwei eigene Zeilen («Einsatz … endet», «Einsatz Betriebsferien beginnt») und zeigt jetzt nur Aufgaben; ohne laufenden Einsatz steht dort die nächste Station.
+- **Semesterleiste direkt unter dem Stand**, etwas breiter, statt klein am rechten Rand.
+- **«Dein nächster Schritt» ohne blaue Fläche**: weisser Kasten mit blauer Überschrift, wie «Überfällig» mit roter.
+- «Demnächst» ist nur so hoch wie sein Inhalt, ohne Trennlinie unter dem letzten Eintrag.
+- **Links unter den Teil gesetzt, mit Pfeil**: «Alles in Meine Lehre» steht nicht mehr klein im Kasten «Demnächst», sondern wie «Zu Meine Lernenden» unter dem ganzen Teil.
+
 ## [0.3.0] — 2026-12-11
 
 ### Geändert

@@ -120,7 +120,7 @@
     </ul>
     {{/listen}}
     <div class="d-flex flex-wrap align-items-baseline gap-2">
-        {{#haslink}}<a href="{{link}}" class="fw-bold">{{linktext}}</a>{{/haslink}}
+        {{#haslink}}<a href="{{link}}" class="fw-bold d-inline-flex align-items-center gap-1">{{linktext}}{{#pix}} t/right, core {{/pix}}</a>{{/haslink}}
         {{#haszusatz}}<span class="text-muted">· {{zusatz}}</span>{{/haszusatz}}
         {{#hasweitere}}<span class="text-muted">· {{weitere}}</span>{{/hasweitere}}
     </div>

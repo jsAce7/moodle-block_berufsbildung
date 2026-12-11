@@ -143,7 +143,8 @@ class dashboard_daten {
      * @param int|null $jetzt
      * @return array|null stand, ueberfaellig (faelligkeit[]), naechster
      *         (faelligkeit|null, nur ohne Ueberfaelliges), demnaechst (Liste
-     *         von [datum, text, url|null]), einsatz (array|null)
+     *         von [datum, text, url|null]), einsatz (name, von, bis, folge
+     *         [name, von]|null; oder null)
      */
     public function fuer_lernende(int $userid, ?int $jetzt = null): ?array {
         $jetzt ??= time();
@@ -174,25 +175,24 @@ class dashboard_daten {
             ];
         }
 
+        // Der laufende Einsatz und was danach kommt stehen im Einsatzkasten
+        // ("bis So, 20.12. · danach Betriebsferien"), nicht noch einmal unter
+        // "Demnaechst". Nur ohne laufenden Einsatz steht die naechste
+        // Station dort.
         $einsatz = null;
         $aktuell = api::get_aktueller_einsatz($userid);
+        $folge = $this->folgeeinsatz($userid, $jetzt, $aktuell !== null ? (int) $aktuell->get('blockid') : null);
         if ($aktuell !== null) {
             $einsatz = [
                 'name' => (string) api::get_block_name((int) $aktuell->get('blockid')),
                 'von' => (int) $aktuell->get('von'),
                 'bis' => (int) $aktuell->get('bis'),
+                'folge' => $folge,
             ];
-            $demnaechst[] = [
-                'datum' => $einsatz['bis'],
-                'text' => get_string('einsatz_endet', 'block_berufsbildung', $einsatz['name']),
-                'url' => null,
-            ];
-        }
-        $folge = $this->folgeeinsatz($userid, $jetzt, $aktuell !== null ? (int) $aktuell->get('blockid') : null);
-        if ($folge !== null) {
+        } else if ($folge !== null) {
             $demnaechst[] = [
                 'datum' => $folge['von'],
-                'text' => get_string('einsatz_beginnt', 'block_berufsbildung', $folge['name']),
+                'text' => get_string('naechste_station', 'block_berufsbildung', $folge['name']),
                 'url' => null,
             ];
         }

@@ -25,11 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_berufsbildung';
-$plugin->version   = 2026121102;
+$plugin->version   = 2026121103;
 $plugin->requires  = 2026100500; // Moodle 5.3 LTS.
 $plugin->supported = [503, 503]; // Wie die CI-Matrix.
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.3.0';
+$plugin->release   = '0.4.0';
 $plugin->dependencies = [
     // 2026121101 (2.2.0): faelligkeit::$aktion und der Hook
     // faelligkeiten_geaendert. Davor 2026121100 (2.1.0): ab hier ist die Aufloesung des Lehrvertrags im

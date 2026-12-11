@@ -1,6 +1,10 @@
-/* Die Semesterleiste aus local_berufsbildung nimmt sonst die ganze Breite. */
-.block_berufsbildung .block-berufsbildung-stepper {
-    min-width: 10rem;
+/* Die Semesterleiste aus local_berufsbildung direkt unter dem Stand, etwas breiter als ihre kompakte Fassung. */
+.block_berufsbildung .block-berufsbildung-stepper .local-berufsbildung-stepper {
+    margin: .375rem 0 0;
+}
+
+.block_berufsbildung .block-berufsbildung-stepper .local-berufsbildung-stepper-kompakt .local-berufsbildung-stepper-segment {
+    width: 1.75rem;
 }
 
 .block_berufsbildung .block-berufsbildung-fortschritt {
@@ -20,4 +24,9 @@
 .block_berufsbildung .block-berufsbildung-bilder > * {
     border: 2px solid var(--bs-list-group-bg, var(--bs-body-bg));
     border-radius: 50%;
+}
+
+/* Unter dem letzten Eintrag von "Demnaechst" keine Trennlinie. */
+.block_berufsbildung .block-berufsbildung-demnaechst li:last-child {
+    border-bottom: 0 !important;
 }

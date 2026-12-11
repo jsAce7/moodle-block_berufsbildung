@@ -204,7 +204,9 @@ final class dashboard_daten_test extends advanced_testcase {
         $texte = array_column($sicht['demnaechst'], 'text');
         $this->assertContains('Rueckmeldung', $texte);
         $this->assertNotContains('Visum', $texte);
-        $this->assertContains(get_string('einsatz_endet', 'block_berufsbildung', 'Steuerungsbau'), $texte);
+        // Das Ende des Einsatzes steht im Einsatzkasten, nicht unter "Demnaechst".
+        $this->assertSame(['Rueckmeldung'], $texte);
+        $this->assertNull($sicht['einsatz']['folge']);
         $this->assertNull($daten->fuer_berufsbildner($id, $jetzt));
 
         $html = inhalt::render($id, $daten, $jetzt);
@@ -457,5 +459,40 @@ final class dashboard_daten_test extends advanced_testcase {
         $jetzt = make_timestamp(2026, 12, 11, 10);
 
         $this->assertStringEndsWith('03/01', inhalt::wann(make_timestamp(2027, 1, 3, 10), $jetzt));
+    }
+
+    public function test_der_naechste_einsatz_steht_im_einsatzkasten(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/Zurich');
+        $jetzt = time();
+        $lernende = $this->lernende();
+        $id = (int) $lernende->id;
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_berufsbildung');
+        $steuerung = $generator->create_block(['nummer' => 'S1', 'name' => 'Steuerungsbau', 'ist_betrieb' => true]);
+        $ferien = $generator->create_block(['nummer' => 'F1', 'name' => 'Betriebsferien', 'ist_betrieb' => true]);
+        $ende = usergetmidnight($jetzt + 9 * DAYSECS) + DAYSECS - 1;
+        $generator->create_einsatz([
+            'userid' => $id,
+            'blockid' => (int) $steuerung->get('id'),
+            'von' => $jetzt - 30 * DAYSECS,
+            'bis' => $ende,
+        ]);
+        $generator->create_einsatz([
+            'userid' => $id,
+            'blockid' => (int) $ferien->get('id'),
+            'von' => $ende + 1,
+            'bis' => $ende + 14 * DAYSECS,
+        ]);
+        $daten = new dashboard_daten($this->collector([]), fn (int $userid): array => []);
+
+        $sicht = $daten->fuer_lernende($id, $jetzt);
+
+        $this->assertSame('Betriebsferien', $sicht['einsatz']['folge']['name']);
+        $this->assertSame([], $sicht['demnaechst']);
+        $kontext = inhalt::lernende_kontext($sicht, $jetzt);
+        $this->assertStringEndsWith(
+            get_string('einsatz_danach', 'block_berufsbildung', 'Betriebsferien'),
+            $kontext['einsatz']['bis']
+        );
     }
 }
