@@ -2,7 +2,7 @@
 
 Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login ihren nächsten Schritt, Berufsbildner/innen ihre offenen Aufgaben bei allen zugeordneten Lernenden.
 
-> **Status:** Version 0.2.0, `MATURITY_BETA`, für Moodle 5.3 LTS. Siehe [CHANGELOG.md](CHANGELOG.md).
+> **Status:** Version 0.3.0, `MATURITY_BETA`, für Moodle 5.3 LTS. Siehe [CHANGELOG.md](CHANGELOG.md).
 
 ## Was der Block zeigt
 
@@ -16,10 +16,11 @@ Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login i
 
 **Berufsbildner/innen** (Titel «Meine Lernenden»), solange sie mindestens eine laufende Zuordnung haben:
 
-- Badges mit der Zahl überfälliger Aufgaben, der Aufgaben dieser Woche und der Lernenden,
+- Badges mit der Zahl überfälliger Aufgaben und der Aufgaben dieser Woche,
 - **Überfällig** und **Diese Woche**: je Aufgabe Profilbild, Aufgabe, Name, Frist und eine Schaltfläche mit der Handlung (`faelligkeit::$aktion` der Quelle, etwa *Erfassen* oder *Visieren*, sonst *Öffnen*), höchstens acht Zeilen je Gruppe,
 - gleiche Aufgaben mit demselben Fristtag bei drei oder mehr Lernenden als eine Zeile (gleiche Quelle und Handlung, z. B. «Bildungsbericht · 12 Lernende»), die die einzelnen Aufgaben aufklappt,
-- spätere Aufgaben als Zahl, Link auf «Meine Lernenden».
+- **Als Nächstes**: die zwei nächsten späteren Aufgaben, damit auch eine ruhige Woche zeigt, was kommt; ist nichts überfällig oder diese Woche fällig, steht davor nur «Diese Woche steht nichts an.»,
+- Fusszeile mit Link auf «Meine Lernenden», Zahl der Lernenden und Zahl weiterer Aufgaben.
 
 **Fachvorgesetzte** (Titel «Meine Abteilung», bei mehreren Abteilungen «Meine Abteilungen»), wenn `local_bildungsbericht` installiert ist und die Arbeitsplatzberichte eingeschaltet sind:
 

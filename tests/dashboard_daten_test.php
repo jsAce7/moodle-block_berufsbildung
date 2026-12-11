@@ -234,7 +234,8 @@ final class dashboard_daten_test extends advanced_testcase {
         $this->assertSame(['Bericht'], array_column($sicht['ueberfaellig'], 'bezeichnung'));
         $this->assertSame(['Gespraech'], array_column($sicht['woche'], 'bezeichnung'));
         $this->assertSame(1, $sicht['anzahlueberfaellig']);
-        $this->assertSame(1, $sicht['spaeter']);
+        $this->assertSame(1, $sicht['anzahlspaeter']);
+        $this->assertSame(['Spaeter'], array_column($sicht['spaeter'], 'bezeichnung'));
         $this->assertNull($daten->fuer_lernende((int) $berufsbildner->id, $jetzt));
 
         $html = inhalt::render((int) $berufsbildner->id, $daten, $jetzt);
@@ -401,5 +402,30 @@ final class dashboard_daten_test extends advanced_testcase {
         $this->assertNotFalse($lernendenpos);
         $this->assertNotFalse($abteilungpos);
         $this->assertLessThan($abteilungpos, $lernendenpos);
+    }
+
+    public function test_ruhige_woche_zeigt_die_naechsten_zwei_aufgaben(): void {
+        $this->resetAfterTest();
+        $jetzt = time();
+        [$berufsbildnerin, $lernende] = $this->berufsbildnerin_mit(3);
+        $jeperson = [];
+        foreach ($lernende as $i => $person) {
+            $jeperson[(int) $person->id] = [
+                $this->faelligkeit('Spaeter ' . $i, $jetzt + (12 + 7 * $i) * DAYSECS, faelligkeit::AUFGABE_ZUSTAENDIGE, 'Erfassen'),
+            ];
+        }
+        $daten = new dashboard_daten($this->collector($jeperson), fn (int $userid): array => []);
+
+        $kontext = inhalt::aufgaben_kontext($daten->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt), $jetzt, '3 Lernende');
+
+        $this->assertTrue($kontext['allesruhig']);
+        $this->assertFalse($kontext['hasbadges']);
+        $this->assertSame(['Spaeter 0', 'Spaeter 1'], array_map(static fn ($z) => $z['zeile']['text'], $kontext['naechste']));
+        // Die dritte zaehlt als weitere, die Zahl der Lernenden steht in der Fusszeile.
+        $this->assertSame(get_string('weitere_eine', 'block_berufsbildung'), $kontext['weitere']);
+        $html = inhalt::render((int) $berufsbildnerin->id, $daten, $jetzt);
+        $this->assertStringContainsString(get_string('alles_ruhig', 'block_berufsbildung'), $html);
+        $this->assertStringContainsString(get_string('als_naechstes', 'block_berufsbildung'), $html);
+        $this->assertStringNotContainsString('Spaeter 2', $html);
     }
 }

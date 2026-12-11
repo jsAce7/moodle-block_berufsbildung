@@ -25,7 +25,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['alles_ruhig'] = 'Alles erledigt. In den nächsten sieben Tagen steht bei dir nichts an.';
+$string['alles_ruhig'] = 'Diese Woche steht nichts an.';
+$string['als_naechstes'] = 'Als Nächstes';
 $string['badge_offen'] = '{$a} offen';
 $string['badge_ueberfaellig'] = '{$a} überfällig';
 $string['badge_woche'] = '{$a} diese Woche';

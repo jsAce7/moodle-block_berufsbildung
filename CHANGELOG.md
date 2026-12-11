@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Plugin werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.3.0] — 2026-12-11
+
+### Geändert
+
+- **Ruhige Woche**: Ist nichts überfällig, diese Woche fällig oder offen, steht statt des grossen grünen Kastens nur eine Zeile mit Häkchen: «Diese Woche steht nichts an.» Bisher widersprach er sich mit «4 weitere Aufgaben später» darunter.
+- **Als Nächstes**: Die zwei nächsten späteren Aufgaben stehen mit Person, Frist und Schaltfläche unter einer eigenen Überschrift, auch in einer vollen Woche; gleiche bündeln sich wie oben. Erst alle weiteren zählt die Fusszeile. Gilt für Berufsbildner/innen und Fachvorgesetzte.
+- Die Zahl der Lernenden ist kein Badge mehr, sie steht in der Fusszeile: «Zu Meine Lernenden · 5 Lernende · 2 weitere später».
+
 ## [0.2.0] — 2026-12-11
 
 Verlangt `local_berufsbildung` 2.2.0.

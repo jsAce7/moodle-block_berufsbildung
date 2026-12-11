@@ -307,19 +307,21 @@ class dashboard_daten {
 
     /**
      * Teilt Aufgaben ein: ueberfaellig, diese Woche (sieben Tage), ohne
-     * Frist und spaeter (nur gezaehlt), die Listen gebuendelt.
+     * Frist und spaeter, die Listen gebuendelt. Von "spaeter" zeigt der
+     * Block die ersten unter "Als Nächstes", den Rest als Zahl.
      *
      * @param aufgabe[] $aufgaben
      * @param int $jetzt
      * @return array anzahlueberfaellig, ueberfaellig, anzahlwoche, woche,
-     *         anzahloffen, offen (je Liste von Buendeln, siehe buendeln()), spaeter
+     *         anzahloffen, offen, anzahlspaeter, spaeter (je Liste von
+     *         Buendeln, siehe buendeln())
      */
     public static function einteilen(array $aufgaben, int $jetzt): array {
         $wochenende = faelligkeit::ueberfaellig_ab($jetzt + self::TAGE_WOCHE * DAYSECS);
         $ueberfaellig = [];
         $woche = [];
         $offen = [];
-        $spaeter = 0;
+        $spaeter = [];
         foreach ($aufgaben as $aufgabe) {
             if ($aufgabe->frist === null) {
                 $offen[] = $aufgabe;
@@ -328,7 +330,7 @@ class dashboard_daten {
             } else if ($aufgabe->frist < $wochenende) {
                 $woche[] = $aufgabe;
             } else {
-                $spaeter++;
+                $spaeter[] = $aufgabe;
             }
         }
 
@@ -339,7 +341,8 @@ class dashboard_daten {
             'woche' => self::buendeln($woche),
             'anzahloffen' => count($offen),
             'offen' => self::buendeln($offen),
-            'spaeter' => $spaeter,
+            'anzahlspaeter' => count($spaeter),
+            'spaeter' => self::buendeln($spaeter),
         ];
     }
 

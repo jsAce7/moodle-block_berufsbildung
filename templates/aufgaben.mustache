@@ -18,7 +18,8 @@
 
     Eigene Aufgaben bei Lernenden: "Meine Lernenden" fuer Berufsbildner/innen
     oder der Teil eines Plugins, etwa "Meine Abteilung" fuer Fachvorgesetzte.
-    Ueberfaellig, diese Woche, ohne Frist, darunter Listen und Link.
+    Ueberfaellig, diese Woche, offen, die naechsten spaeteren, darunter
+    Listen und eine Fusszeile mit Link, Zusatz und der Zahl weiterer.
 
     Context variables required for this template:
     * ueberschrift - string, Titel des Teils, leer wenn der Block nur diesen Teil zeigt
@@ -26,10 +27,12 @@
     * anzahlueberfaellig, anzahlwoche, anzahloffen - int, Aufgaben
     * hasueberfaellig, haswoche, hasoffen - bool
     * ueberfaellig, woche, offen - array, siehe block_berufsbildung/listeneintrag
+    * hasnaechste - bool
+    * naechste - array, die naechsten spaeteren Aufgaben, wie ueberfaellig
     * hasbadges - bool, mindestens ein Badge
     * haszusatz - bool
-    * zusatz - string, weiteres Badge, z.B. "12 Lernende"
-    * allesruhig - bool, nichts ueberfaellig, diese Woche oder ohne Frist
+    * zusatz - string, in der Fusszeile, z.B. "12 Lernende"
+    * allesruhig - bool, nichts ueberfaellig, diese Woche oder offen
     * haslisten - bool
     * listen - array of {titel, eintraege: array of {bild, name, text} }
     * hasweitere - bool
@@ -52,6 +55,9 @@
         "hasoffen": true,
         "offen": [{"gebuendelt": false, "zeile": {"bild": "", "name": "Jan Steiner", "text": "Arbeitsplatzbericht Montage",
             "wann": "abgeschlossen am Do, 03.12.", "url": "#", "aktion": "Gespräch bestätigen", "primaer": false} }],
+        "hasnaechste": true,
+        "naechste": [{"gebuendelt": false, "zeile": {"bild": "", "name": "Mia Baumann", "text": "Einträge von Semester 2 visieren",
+            "wann": "in 19 Tagen, Mi, 30.12.", "url": "#", "aktion": "Visieren", "primaer": false} }],
         "hasbadges": true,
         "haszusatz": true,
         "zusatz": "12 Lernende",
@@ -72,13 +78,12 @@
         {{#hasueberfaellig}}<span class="badge bg-danger text-white">{{#str}} badge_ueberfaellig, block_berufsbildung, {{anzahlueberfaellig}} {{/str}}</span>{{/hasueberfaellig}}
         {{#haswoche}}<span class="badge bg-warning text-dark">{{#str}} badge_woche, block_berufsbildung, {{anzahlwoche}} {{/str}}</span>{{/haswoche}}
         {{#hasoffen}}<span class="badge bg-primary text-white">{{#str}} badge_offen, block_berufsbildung, {{anzahloffen}} {{/str}}</span>{{/hasoffen}}
-        {{#haszusatz}}<span class="badge bg-light text-dark border">{{zusatz}}</span>{{/haszusatz}}
     </div>
     {{/hasbadges}}
     {{#allesruhig}}
-    <div class="rounded border bg-success-subtle border-success-subtle p-3 mb-3">
-        <span class="fw-bold text-success-emphasis">{{#str}} alles_ruhig, block_berufsbildung {{/str}}</span>
-    </div>
+    <p class="d-flex align-items-center gap-2 mb-3">
+        <span class="text-success">{{#pix}} i/checkedcircle, core {{/pix}}</span><span>{{#str}} alles_ruhig, block_berufsbildung {{/str}}</span>
+    </p>
     {{/allesruhig}}
     {{#hasueberfaellig}}
     <h5 class="h6 fw-bold text-danger-emphasis bg-danger-subtle rounded px-3 py-2 mb-0">{{#str}} ueberfaellig, block_berufsbildung {{/str}}</h5>
@@ -104,6 +109,14 @@
         {{/offen}}
     </ul>
     {{/hasoffen}}
+    {{#hasnaechste}}
+    <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} als_naechstes, block_berufsbildung {{/str}}</h5>
+    <ul class="list-group list-group-flush mb-3">
+        {{#naechste}}
+        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
+        {{/naechste}}
+    </ul>
+    {{/hasnaechste}}
     {{#listen}}
     <h5 class="h6 fw-bold text-muted mb-2">{{titel}}</h5>
     <ul class="list-unstyled d-flex flex-wrap gap-3 mb-3">
@@ -115,8 +128,9 @@
         {{/eintraege}}
     </ul>
     {{/listen}}
-    <div class="d-flex flex-wrap gap-4 fw-bold">
-        {{#haslink}}<a href="{{link}}">{{linktext}}</a>{{/haslink}}
-        {{#hasweitere}}<span class="text-muted fw-normal">{{weitere}}</span>{{/hasweitere}}
+    <div class="d-flex flex-wrap align-items-baseline gap-2">
+        {{#haslink}}<a href="{{link}}" class="fw-bold">{{linktext}}</a>{{/haslink}}
+        {{#haszusatz}}<span class="text-muted">· {{zusatz}}</span>{{/haszusatz}}
+        {{#hasweitere}}<span class="text-muted">· {{weitere}}</span>{{/hasweitere}}
     </div>
 </div>

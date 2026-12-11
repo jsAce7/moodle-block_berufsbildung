@@ -45,6 +45,9 @@ class inhalt {
     /** Hoechstens so viele Zeilen je Gruppe bei Berufsbildner/innen. */
     const MAX_ZEILEN = 8;
 
+    /** So viele spaetere Aufgaben (Buendel) stehen unter "Als Nächstes". */
+    const MAX_NAECHSTE = 2;
+
     /**
      * Titel und HTML des Blocks. Das HTML ist leer, wenn es fuer diese
      * Person nichts gibt - dann blendet Moodle den Block ausserhalb des
@@ -205,7 +208,7 @@ class inhalt {
      *
      * @param array $daten Einteilung aus dashboard_daten::einteilen()
      * @param int $jetzt
-     * @param string $zusatz Weiteres Badge, z.B. "12 Lernende", leer ohne
+     * @param string $zusatz Angabe in der Fusszeile, z.B. "12 Lernende", leer ohne
      * @param array $listen Aus teil::$listen
      * @param string $link
      * @param string $linktext
@@ -220,10 +223,16 @@ class inhalt {
         string $linktext = ''
     ): array {
         $gruppen = [];
-        $weitere = $daten['spaeter'];
-        foreach (['ueberfaellig', 'woche', 'offen'] as $gruppe) {
-            $gruppen[$gruppe] = array_slice($daten[$gruppe], 0, self::MAX_ZEILEN);
-            $weitere += self::anzahl_aufgaben(array_slice($daten[$gruppe], self::MAX_ZEILEN));
+        $weitere = 0;
+        $grenzen = [
+            'ueberfaellig' => self::MAX_ZEILEN,
+            'woche' => self::MAX_ZEILEN,
+            'offen' => self::MAX_ZEILEN,
+            'spaeter' => self::MAX_NAECHSTE,
+        ];
+        foreach ($grenzen as $gruppe => $hoechstens) {
+            $gruppen[$gruppe] = array_slice($daten[$gruppe], 0, $hoechstens);
+            $weitere += self::anzahl_aufgaben(array_slice($daten[$gruppe], $hoechstens));
         }
 
         return [
@@ -236,8 +245,9 @@ class inhalt {
             'anzahloffen' => $daten['anzahloffen'],
             'hasoffen' => !empty($gruppen['offen']),
             'offen' => self::zeilen($gruppen['offen'], $jetzt, false),
-            'hasbadges' => !empty($gruppen['ueberfaellig']) || !empty($gruppen['woche']) || !empty($gruppen['offen'])
-                || $zusatz !== '',
+            'hasnaechste' => !empty($gruppen['spaeter']),
+            'naechste' => self::zeilen($gruppen['spaeter'], $jetzt, false),
+            'hasbadges' => !empty($gruppen['ueberfaellig']) || !empty($gruppen['woche']) || !empty($gruppen['offen']),
             'haszusatz' => $zusatz !== '',
             'zusatz' => $zusatz,
             'allesruhig' => empty($gruppen['ueberfaellig']) && empty($gruppen['woche']) && empty($gruppen['offen']),

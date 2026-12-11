@@ -34,7 +34,7 @@ Feature: Block Berufsbildung auf dem Dashboard
   Scenario: Berufsbildner/innen sehen ihre Lernenden
     When I log in as "bea"
     Then I should see "1 apprentice" in the "My apprentices" "block"
-    And I should see "All done." in the "My apprentices" "block"
+    And I should see "Nothing due this week." in the "My apprentices" "block"
     And "My apprenticeship" "block" should not exist
 
   Scenario: Wer weder lernt noch betreut, sieht den Block nicht
