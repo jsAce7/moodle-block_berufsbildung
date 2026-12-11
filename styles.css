@@ -1,0 +1,13 @@
+/* Die Semesterleiste aus local_berufsbildung nimmt sonst die ganze Breite. */
+.block_berufsbildung .block-berufsbildung-stepper {
+    min-width: 10rem;
+}
+
+.block_berufsbildung .block-berufsbildung-fortschritt {
+    height: .375rem;
+}
+
+/* Lange Aufgaben umbrechen, statt die Schaltflaeche aus der Zeile zu draengen. */
+.block_berufsbildung .block-berufsbildung-text {
+    min-width: 0;
+}

@@ -1,0 +1,96 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_berufsbildung/berufsbildner
+
+    Teil "Meine Lernenden" fuer Berufsbildner/innen: eigene Aufgaben,
+    ueberfaellig und diese Woche.
+
+    Context variables required for this template:
+    * anzahlueberfaellig - int
+    * hasueberfaellig - bool
+    * ueberfaellig - array of {bild, name, text, wann, url}
+    * anzahlwoche - int
+    * haswoche - bool
+    * woche - array of {bild, name, text, wann, url}
+    * lernende - string, z.B. "12 Lernende"
+    * allesruhig - bool, weder ueberfaellig noch diese Woche
+    * hasweitere - bool
+    * weitere - string
+    * meinelernendeurl - string
+
+    Example context (json):
+    {
+        "anzahlueberfaellig": 1,
+        "hasueberfaellig": true,
+        "ueberfaellig": [{"bild": "", "name": "Noah Keller", "text": "Bildungsbericht Semester 3", "wann": "seit 11 Tagen, Mo, 30.11.", "url": "#"}],
+        "anzahlwoche": 1,
+        "haswoche": true,
+        "woche": [{"bild": "", "name": "Jan Steiner", "text": "Probezeitbericht", "wann": "in 6 Tagen, Do, 17.12.", "url": "#"}],
+        "lernende": "12 Lernende",
+        "allesruhig": false,
+        "hasweitere": true,
+        "weitere": "4 weitere Aufgaben später",
+        "meinelernendeurl": "#"
+    }
+}}
+<div class="block-berufsbildung-berufsbildner">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {{#hasueberfaellig}}<span class="badge bg-danger text-white">{{#str}} badge_ueberfaellig, block_berufsbildung, {{anzahlueberfaellig}} {{/str}}</span>{{/hasueberfaellig}}
+        {{#haswoche}}<span class="badge bg-warning text-dark">{{#str}} badge_woche, block_berufsbildung, {{anzahlwoche}} {{/str}}</span>{{/haswoche}}
+        <span class="badge bg-light text-dark border">{{lernende}}</span>
+    </div>
+    {{#allesruhig}}
+    <div class="rounded border bg-success-subtle border-success-subtle p-3 mb-3">
+        <span class="fw-bold text-success-emphasis">{{#str}} alles_ruhig, block_berufsbildung {{/str}}</span>
+    </div>
+    {{/allesruhig}}
+    {{#hasueberfaellig}}
+    <h4 class="h6 fw-bold text-danger-emphasis bg-danger-subtle rounded px-3 py-2 mb-0">{{#str}} ueberfaellig, block_berufsbildung {{/str}}</h4>
+    <ul class="list-group list-group-flush mb-3">
+        {{#ueberfaellig}}
+        <li class="list-group-item d-flex align-items-center gap-3 px-3">
+            {{{bild}}}
+            <div class="flex-grow-1 block-berufsbildung-text">
+                <div class="fw-bold">{{text}}</div>
+                <div class="small text-muted">{{name}} · <span class="text-danger-emphasis fw-bold">{{wann}}</span></div>
+            </div>
+            <a href="{{url}}" class="btn btn-primary btn-sm text-nowrap" aria-label="{{text}}, {{name}}">{{#str}} oeffnen, block_berufsbildung {{/str}}</a>
+        </li>
+        {{/ueberfaellig}}
+    </ul>
+    {{/hasueberfaellig}}
+    {{#haswoche}}
+    <h4 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} diese_woche, block_berufsbildung {{/str}}</h4>
+    <ul class="list-group list-group-flush mb-3">
+        {{#woche}}
+        <li class="list-group-item d-flex align-items-center gap-3 px-3">
+            {{{bild}}}
+            <div class="flex-grow-1 block-berufsbildung-text">
+                <div class="fw-bold">{{text}}</div>
+                <div class="small text-muted">{{name}} · {{wann}}</div>
+            </div>
+            <a href="{{url}}" class="btn btn-outline-primary btn-sm text-nowrap" aria-label="{{text}}, {{name}}">{{#str}} oeffnen, block_berufsbildung {{/str}}</a>
+        </li>
+        {{/woche}}
+    </ul>
+    {{/haswoche}}
+    <div class="d-flex flex-wrap gap-4 fw-bold">
+        <a href="{{meinelernendeurl}}">{{#str}} zu_meine_lernenden, block_berufsbildung {{/str}}</a>
+        {{#hasweitere}}<span class="text-muted fw-normal">{{weitere}}</span>{{/hasweitere}}
+    </div>
+</div>

@@ -1,0 +1,103 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_berufsbildung/lernende
+
+    Teil "Meine Lehre" fuer Lernende: Stand, naechster Schritt, laufender
+    Einsatz, Demnaechst.
+
+    Context variables required for this template:
+    * stand - string, z.B. "AU_EFZ · Semester 3 von 8"
+    * stepper - string, bereits gerendertes HTML der Semesterleiste
+    * hasnaechster - bool
+    * naechster - {text, wann, ueberfaellig, url}, nur wenn hasnaechster
+    * haseinsatz - bool
+    * einsatz - {name, bis, rest, prozent}, nur wenn haseinsatz
+    * hasdemnaechst - bool
+    * demnaechst - array of {datum, ueberfaellig, text, hasurl, url}
+    * meinelehreurl - string
+
+    Example context (json):
+    {
+        "stand": "AU_EFZ · Semester 3 von 8",
+        "stepper": "",
+        "hasnaechster": true,
+        "naechster": {"text": "Nächster Lerndoku-Eintrag", "wann": "in 8 Tagen, Sa, 19.12.", "ueberfaellig": false, "url": "#"},
+        "haseinsatz": true,
+        "einsatz": {"name": "Steuerungsbau", "bis": "bis Fr, 08.01.", "rest": "noch 4 Wochen", "prozent": 56},
+        "hasdemnaechst": true,
+        "demnaechst": [{"datum": "Mo, 11.01.", "ueberfaellig": false, "text": "Einsatz üK 4 beginnt", "hasurl": false, "url": ""}],
+        "meinelehreurl": "#"
+    }
+}}
+<div class="block-berufsbildung-lernende">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <span class="text-muted">{{stand}}</span>
+        <span class="block-berufsbildung-stepper">{{{stepper}}}</span>
+    </div>
+    <div class="row g-3">
+        <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+            {{#hasnaechster}}{{#naechster}}
+            <div class="rounded border p-3 d-flex flex-column gap-1 {{#ueberfaellig}}bg-danger-subtle border-danger-subtle{{/ueberfaellig}}{{^ueberfaellig}}bg-primary-subtle border-primary-subtle{{/ueberfaellig}}">
+                <span class="small fw-bold {{#ueberfaellig}}text-danger-emphasis{{/ueberfaellig}}{{^ueberfaellig}}text-primary-emphasis{{/ueberfaellig}}">{{#str}} naechster_schritt, block_berufsbildung {{/str}}</span>
+                <span class="h5 mb-0">{{text}}</span>
+                <span>{{wann}}</span>
+                <div class="mt-2">
+                    <a href="{{url}}" class="btn btn-primary">{{#str}} oeffnen, block_berufsbildung {{/str}}</a>
+                </div>
+            </div>
+            {{/naechster}}{{/hasnaechster}}
+            {{^hasnaechster}}
+            <div class="rounded border bg-success-subtle border-success-subtle p-3">
+                <span class="fw-bold text-success-emphasis">{{#str}} nichts_faellig, block_berufsbildung {{/str}}</span>
+            </div>
+            {{/hasnaechster}}
+            {{#haseinsatz}}{{#einsatz}}
+            <div class="rounded border p-3 d-flex flex-column gap-1">
+                <div class="d-flex justify-content-between small text-muted">
+                    <span class="fw-bold">{{#str}} jetzt_im_einsatz, block_berufsbildung {{/str}}</span>
+                    <span>{{rest}}</span>
+                </div>
+                <span class="fw-bold">{{name}}</span>
+                <div class="progress block-berufsbildung-fortschritt" role="progressbar" aria-label="{{name}}" aria-valuenow="{{prozent}}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: {{prozent}}%"></div>
+                </div>
+                <span class="small text-muted">{{bis}}</span>
+            </div>
+            {{/einsatz}}{{/haseinsatz}}
+        </div>
+        <div class="col-12 col-lg-5">
+            <div class="rounded border p-3 h-100 d-flex flex-column">
+                <h4 class="h6 fw-bold">{{#str}} demnaechst, block_berufsbildung {{/str}}</h4>
+                {{#hasdemnaechst}}
+                <ul class="list-unstyled mb-3">
+                    {{#demnaechst}}
+                    <li class="py-2 border-bottom">
+                        <div>{{#hasurl}}<a href="{{url}}">{{text}}</a>{{/hasurl}}{{^hasurl}}{{text}}{{/hasurl}}</div>
+                        <div class="small {{#ueberfaellig}}text-danger-emphasis fw-bold{{/ueberfaellig}}{{^ueberfaellig}}text-muted{{/ueberfaellig}}">{{#ueberfaellig}}<span class="badge bg-danger text-white me-1">{{#str}} ueberfaellig_kurz, block_berufsbildung {{/str}}</span>{{/ueberfaellig}}{{datum}}</div>
+                    </li>
+                    {{/demnaechst}}
+                </ul>
+                {{/hasdemnaechst}}
+                {{^hasdemnaechst}}
+                <p class="text-muted">{{#str}} demnaechst_nichts, block_berufsbildung {{/str}}</p>
+                {{/hasdemnaechst}}
+                <a href="{{meinelehreurl}}" class="mt-auto fw-bold">{{#str}} zu_meine_lehre, block_berufsbildung {{/str}}</a>
+            </div>
+        </div>
+    </div>
+</div>
