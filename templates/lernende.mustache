@@ -17,20 +17,24 @@
 {{!
     @template block_berufsbildung/lernende
 
-    Teil "Meine Lehre" fuer Lernende: Stand, naechster Schritt, laufender
-    Einsatz, Demnaechst.
+    Teil "Meine Lehre" fuer Lernende: Stand, Ueberfaelliges oder naechster
+    Schritt, laufender Einsatz, Demnaechst (nur Kommendes).
 
     Context variables required for this template:
     * ueberschrift - string, "Meine Lehre", leer wenn der Block nur diesen Teil zeigt
     * abstand - bool, nicht der erste Teil
     * stand - string, z.B. "AU_EFZ · Semester 3 von 8"
     * stepper - string, bereits gerendertes HTML der Semesterleiste
-    * hasnaechster - bool
-    * naechster - {text, wann, ueberfaellig, url, aktion}, nur wenn hasnaechster
+    * hasueberfaellig - bool
+    * anzahlueberfaellig - int
+    * ueberfaellig - array of {erster, text, wann, url, aktion}
+    * hasnaechster - bool, nur ohne Ueberfaelliges
+    * naechster - {text, wann, url, aktion}, nur wenn hasnaechster
+    * nichtsfaellig - bool, weder ueberfaellig noch ein naechster Schritt
     * haseinsatz - bool
     * einsatz - {name, bis, rest, prozent}, nur wenn haseinsatz
     * hasdemnaechst - bool
-    * demnaechst - array of {datum, ueberfaellig, text, hasurl, url}
+    * demnaechst - array of {datum, text, hasurl, url}
     * meinelehreurl - string
 
     Example context (json):
@@ -39,12 +43,16 @@
         "abstand": false,
         "stand": "AU_EFZ · Semester 3 von 8",
         "stepper": "",
+        "hasueberfaellig": false,
+        "anzahlueberfaellig": 0,
+        "ueberfaellig": [],
+        "nichtsfaellig": false,
         "hasnaechster": true,
-        "naechster": {"text": "Nächster Lerndoku-Eintrag", "wann": "in 8 Tagen, Sa, 19.12.", "ueberfaellig": false, "url": "#", "aktion": "Eintrag erfassen"},
+        "naechster": {"text": "Nächster Lerndoku-Eintrag", "wann": "in 8 Tagen, Sa, 19.12.", "url": "#", "aktion": "Eintrag erfassen"},
         "haseinsatz": true,
         "einsatz": {"name": "Steuerungsbau", "bis": "bis Fr, 08.01.", "rest": "noch 4 Wochen", "prozent": 56},
         "hasdemnaechst": true,
-        "demnaechst": [{"datum": "Mo, 11.01.", "ueberfaellig": false, "text": "Einsatz üK 4 beginnt", "hasurl": false, "url": ""}],
+        "demnaechst": [{"datum": "Mo, 11.01.", "text": "Einsatz üK 4 beginnt", "hasurl": false, "url": ""}],
         "meinelehreurl": "#"
     }
 }}
@@ -56,9 +64,34 @@
     </div>
     <div class="row g-3">
         <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+            {{#hasueberfaellig}}
+            <div class="rounded border p-3 d-flex flex-column gap-3 bg-danger-subtle border-danger-subtle">
+                <span class="small fw-bold text-danger-emphasis">{{#str}} ueberfaellig, block_berufsbildung {{/str}} · {{anzahlueberfaellig}}</span>
+                {{#ueberfaellig}}
+                {{#erster}}
+                <div class="d-flex flex-column gap-1">
+                    <span class="h5 mb-0">{{text}}</span>
+                    <span>{{wann}}</span>
+                    <div class="mt-2">
+                        <a href="{{url}}" class="btn btn-primary">{{aktion}}</a>
+                    </div>
+                </div>
+                {{/erster}}
+                {{^erster}}
+                <div class="d-flex align-items-center gap-3 pt-3 border-top border-danger-subtle">
+                    <div class="flex-grow-1 block-berufsbildung-text">
+                        <div class="fw-bold">{{text}}</div>
+                        <div class="small">{{wann}}</div>
+                    </div>
+                    <a href="{{url}}" class="btn btn-outline-primary btn-sm text-nowrap">{{aktion}}</a>
+                </div>
+                {{/erster}}
+                {{/ueberfaellig}}
+            </div>
+            {{/hasueberfaellig}}
             {{#hasnaechster}}{{#naechster}}
-            <div class="rounded border p-3 d-flex flex-column gap-1 {{#ueberfaellig}}bg-danger-subtle border-danger-subtle{{/ueberfaellig}}{{^ueberfaellig}}bg-primary-subtle border-primary-subtle{{/ueberfaellig}}">
-                <span class="small fw-bold {{#ueberfaellig}}text-danger-emphasis{{/ueberfaellig}}{{^ueberfaellig}}text-primary-emphasis{{/ueberfaellig}}">{{#str}} naechster_schritt, block_berufsbildung {{/str}}</span>
+            <div class="rounded border p-3 d-flex flex-column gap-1 bg-primary-subtle border-primary-subtle">
+                <span class="small fw-bold text-primary-emphasis">{{#str}} naechster_schritt, block_berufsbildung {{/str}}</span>
                 <span class="h5 mb-0">{{text}}</span>
                 <span>{{wann}}</span>
                 <div class="mt-2">
@@ -66,11 +99,11 @@
                 </div>
             </div>
             {{/naechster}}{{/hasnaechster}}
-            {{^hasnaechster}}
-            <div class="rounded border bg-success-subtle border-success-subtle p-3">
-                <span class="fw-bold text-success-emphasis">{{#str}} nichts_faellig, block_berufsbildung {{/str}}</span>
-            </div>
-            {{/hasnaechster}}
+            {{#nichtsfaellig}}
+            <p class="d-flex align-items-center gap-2 mb-0">
+                <span class="text-success">{{#pix}} i/checkedcircle, core {{/pix}}</span><span>{{#str}} nichts_faellig, block_berufsbildung {{/str}}</span>
+            </p>
+            {{/nichtsfaellig}}
             {{#haseinsatz}}{{#einsatz}}
             <div class="rounded border p-3 d-flex flex-column gap-1">
                 <div class="d-flex justify-content-between small text-muted">
@@ -93,7 +126,7 @@
                     {{#demnaechst}}
                     <li class="py-2 border-bottom">
                         <div>{{#hasurl}}<a href="{{url}}">{{text}}</a>{{/hasurl}}{{^hasurl}}{{text}}{{/hasurl}}</div>
-                        <div class="small {{#ueberfaellig}}text-danger-emphasis fw-bold{{/ueberfaellig}}{{^ueberfaellig}}text-muted{{/ueberfaellig}}">{{#ueberfaellig}}<span class="badge bg-danger text-white me-1">{{#str}} ueberfaellig_kurz, block_berufsbildung {{/str}}</span>{{/ueberfaellig}}{{datum}}</div>
+                        <div class="small text-muted">{{datum}}</div>
                     </li>
                     {{/demnaechst}}
                 </ul>

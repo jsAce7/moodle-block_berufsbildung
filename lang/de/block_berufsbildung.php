@@ -27,9 +27,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['alles_ruhig'] = 'Diese Woche steht nichts an.';
 $string['als_naechstes'] = 'Als Nächstes';
-$string['badge_offen'] = '{$a} offen';
-$string['badge_ueberfaellig'] = '{$a} überfällig';
-$string['badge_woche'] = '{$a} diese Woche';
 $string['berufsbildung:addinstance'] = 'Block Berufsbildung hinzufügen';
 $string['berufsbildung:myaddinstance'] = 'Block Berufsbildung zum Dashboard hinzufügen';
 $string['buendel_anzeigen'] = 'Alle {$a} zeigen';
@@ -60,7 +57,6 @@ $string['strftimedatum'] = '%a, %d.%m.';
 $string['titel_berufsbildner'] = 'Meine Lernenden';
 $string['titel_lernende'] = 'Meine Lehre';
 $string['ueberfaellig'] = 'Überfällig';
-$string['ueberfaellig_kurz'] = 'überfällig';
 $string['wann_heute'] = 'heute, {$a->datum}';
 $string['wann_in_tagen'] = 'in {$a->tage} Tagen, {$a->datum}';
 $string['wann_morgen'] = 'morgen, {$a->datum}';

@@ -9,14 +9,13 @@ Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login i
 **Lernende** (Titel «Meine Lehre»), solange ihre Lehre läuft:
 
 - Beruf, Semester und die Semesterleiste aus `local_berufsbildung`,
-- **Dein nächster Schritt**: die früheste eigene Fälligkeit mit Schaltfläche, rot, wenn sie überfällig ist,
+- **Dein nächster Schritt**: die früheste eigene Fälligkeit mit Schaltfläche; ist etwas überfällig, stattdessen ein roter Kasten **Überfällig** mit allen überfälligen, je mit Schaltfläche,
 - **Jetzt im Einsatz**: der laufende Einsatz aus dem Versetzungsplan mit Restdauer,
-- **Demnächst**: die nächsten eigenen Aufgaben, Ende des laufenden und Beginn des nächsten Einsatzes, höchstens drei, überfällige gekennzeichnet,
+- **Demnächst**: nur Kommendes, also die nächsten eigenen Aufgaben, Ende des laufenden und Beginn des nächsten Einsatzes, höchstens drei,
 - Link auf «Meine Lehre».
 
 **Berufsbildner/innen** (Titel «Meine Lernenden»), solange sie mindestens eine laufende Zuordnung haben:
 
-- Badges mit der Zahl überfälliger Aufgaben und der Aufgaben dieser Woche,
 - **Überfällig** und **Diese Woche**: je Aufgabe Profilbild, Aufgabe, Name, Frist und eine Schaltfläche mit der Handlung (`faelligkeit::$aktion` der Quelle, etwa *Erfassen* oder *Visieren*, sonst *Öffnen*), höchstens acht Zeilen je Gruppe,
 - gleiche Aufgaben mit demselben Fristtag bei drei oder mehr Lernenden als eine Zeile (gleiche Quelle und Handlung, z. B. «Bildungsbericht · 12 Lernende»), die die einzelnen Aufgaben aufklappt,
 - **Als Nächstes**: die zwei nächsten späteren Aufgaben, damit auch eine ruhige Woche zeigt, was kommt; ist nichts überfällig oder diese Woche fällig, steht davor nur «Diese Woche steht nichts an.»,

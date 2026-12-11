@@ -9,6 +9,10 @@ Alle nennenswerten Änderungen an diesem Plugin werden hier festgehalten. Format
 - **Ruhige Woche**: Ist nichts überfällig, diese Woche fällig oder offen, steht statt des grossen grünen Kastens nur eine Zeile mit Häkchen: «Diese Woche steht nichts an.» Bisher widersprach er sich mit «4 weitere Aufgaben später» darunter.
 - **Als Nächstes**: Die zwei nächsten späteren Aufgaben stehen mit Person, Frist und Schaltfläche unter einer eigenen Überschrift, auch in einer vollen Woche; gleiche bündeln sich wie oben. Erst alle weiteren zählt die Fusszeile. Gilt für Berufsbildner/innen und Fachvorgesetzte.
 - Die Zahl der Lernenden ist kein Badge mehr, sie steht in der Fusszeile: «Zu Meine Lernenden · 5 Lernende · 2 weitere später».
+- **Keine doppelten Badges mehr**: Die Zahl steht im Kopf der Gruppe («Überfällig · 1», «Diese Woche · 5», «Offen · 2»), die Badge-Zeile darüber ist weg.
+- **Lernende: Überfälliges oben, nicht unter «Demnächst»**. Ist etwas überfällig, zeigt der rote Kasten alles Überfällige, je mit Schaltfläche; «Demnächst» zeigt nur noch Kommendes. Ohne Überfälliges bleibt es beim blauen «Dein nächster Schritt», ohne jede Aufgabe eine Zeile mit Häkchen.
+- Aufgabenzeilen ohne grauen Hintergrund.
+- Daten mit führender Null («So, 03.01.» statt «So, 3.01.»).
 
 ## [0.2.0] — 2026-12-11
 

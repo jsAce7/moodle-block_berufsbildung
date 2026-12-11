@@ -375,7 +375,7 @@ final class dashboard_daten_test extends advanced_testcase {
         $this->assertStringContainsString('Gespräch bestätigen', $ergebnis['html']);
         $this->assertStringContainsString('abgeschlossen am Mo, 07.12.', $ergebnis['html']);
         $this->assertStringContainsString('Jetzt in der Abteilung', $ergebnis['html']);
-        $this->assertStringContainsString(get_string('badge_offen', 'block_berufsbildung', 1), $ergebnis['html']);
+        $this->assertStringContainsString(get_string('offen', 'block_berufsbildung') . ' · 1', $ergebnis['html']);
         // Ein Teil allein: keine eigene Ueberschrift.
         $this->assertStringNotContainsString('<h4', $ergebnis['html']);
 
@@ -419,7 +419,6 @@ final class dashboard_daten_test extends advanced_testcase {
         $kontext = inhalt::aufgaben_kontext($daten->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt), $jetzt, '3 Lernende');
 
         $this->assertTrue($kontext['allesruhig']);
-        $this->assertFalse($kontext['hasbadges']);
         $this->assertSame(['Spaeter 0', 'Spaeter 1'], array_map(static fn ($z) => $z['zeile']['text'], $kontext['naechste']));
         // Die dritte zaehlt als weitere, die Zahl der Lernenden steht in der Fusszeile.
         $this->assertSame(get_string('weitere_eine', 'block_berufsbildung'), $kontext['weitere']);
@@ -427,5 +426,36 @@ final class dashboard_daten_test extends advanced_testcase {
         $this->assertStringContainsString(get_string('alles_ruhig', 'block_berufsbildung'), $html);
         $this->assertStringContainsString(get_string('als_naechstes', 'block_berufsbildung'), $html);
         $this->assertStringNotContainsString('Spaeter 2', $html);
+    }
+
+    public function test_ueberfaelliges_steht_oben_und_nicht_unter_demnaechst(): void {
+        $this->resetAfterTest();
+        $jetzt = time();
+        $lernende = $this->lernende();
+        $id = (int) $lernende->id;
+        $daten = new dashboard_daten($this->collector([$id => [
+            $this->faelligkeit('Alt', $jetzt - 20 * DAYSECS, faelligkeit::AUFGABE_LERNENDE, 'Abschliessen'),
+            $this->faelligkeit('Auch alt', $jetzt - 5 * DAYSECS, faelligkeit::AUFGABE_LERNENDE),
+            $this->faelligkeit('Kommt', $jetzt + 5 * DAYSECS, faelligkeit::AUFGABE_LERNENDE),
+        ]]), fn (int $userid): array => []);
+
+        $sicht = $daten->fuer_lernende($id, $jetzt);
+
+        $this->assertSame(['Alt', 'Auch alt'], array_map(static fn ($f) => $f->eigene_bezeichnung, $sicht['ueberfaellig']));
+        $this->assertNull($sicht['naechster']);
+        $this->assertSame(['Kommt'], array_column($sicht['demnaechst'], 'text'));
+
+        $kontext = inhalt::lernende_kontext($sicht, $jetzt);
+        $this->assertSame(2, $kontext['anzahlueberfaellig']);
+        $this->assertSame('Abschliessen', $kontext['ueberfaellig'][0]['aktion']);
+        $this->assertFalse($kontext['nichtsfaellig']);
+    }
+
+    public function test_datum_mit_fuehrender_null(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/Zurich');
+        $jetzt = make_timestamp(2026, 12, 11, 10);
+
+        $this->assertStringEndsWith('03/01', inhalt::wann(make_timestamp(2027, 1, 3, 10), $jetzt));
     }
 }

@@ -155,8 +155,12 @@ class inhalt {
                 'gesamt' => $stand->gesamtsemester,
             ]),
             'stepper' => semester_stepper::render($stand->semester, $stand->gesamtsemester, kompakt: true),
+            'hasueberfaellig' => !empty($daten['ueberfaellig']),
+            'anzahlueberfaellig' => count($daten['ueberfaellig']),
+            'ueberfaellig' => [],
             'hasnaechster' => $naechster !== null,
             'naechster' => null,
+            'nichtsfaellig' => empty($daten['ueberfaellig']) && $naechster === null,
             'haseinsatz' => $daten['einsatz'] !== null,
             'einsatz' => null,
             'hasdemnaechst' => !empty($daten['demnaechst']),
@@ -164,11 +168,19 @@ class inhalt {
             'meinelehreurl' => (new moodle_url('/local/berufsbildung/meine_lehre.php'))->out(false),
         ];
 
+        foreach ($daten['ueberfaellig'] as $nr => $faelligkeit) {
+            $kontext['ueberfaellig'][] = [
+                'erster' => $nr === 0,
+                'text' => $faelligkeit->eigene_bezeichnung,
+                'wann' => self::wann($faelligkeit->datum, $jetzt),
+                'url' => $faelligkeit->url,
+                'aktion' => self::aktion($faelligkeit),
+            ];
+        }
         if ($naechster !== null) {
             $kontext['naechster'] = [
                 'text' => $naechster->eigene_bezeichnung,
                 'wann' => self::wann($naechster->datum, $jetzt),
-                'ueberfaellig' => $naechster->ist_ueberfaellig($jetzt),
                 'url' => $naechster->url,
                 'aktion' => self::aktion($naechster),
             ];
@@ -192,7 +204,6 @@ class inhalt {
         foreach ($daten['demnaechst'] as $eintrag) {
             $kontext['demnaechst'][] = [
                 'datum' => self::datum($eintrag['datum']),
-                'ueberfaellig' => faelligkeit::ueberfaellig_ab($eintrag['datum']) <= $jetzt,
                 'text' => $eintrag['text'],
                 'hasurl' => $eintrag['url'] !== null,
                 'url' => $eintrag['url'] ?? '',
@@ -247,7 +258,6 @@ class inhalt {
             'offen' => self::zeilen($gruppen['offen'], $jetzt, false),
             'hasnaechste' => !empty($gruppen['spaeter']),
             'naechste' => self::zeilen($gruppen['spaeter'], $jetzt, false),
-            'hasbadges' => !empty($gruppen['ueberfaellig']) || !empty($gruppen['woche']) || !empty($gruppen['offen']),
             'haszusatz' => $zusatz !== '',
             'zusatz' => $zusatz,
             'allesruhig' => empty($gruppen['ueberfaellig']) && empty($gruppen['woche']) && empty($gruppen['offen']),
@@ -410,6 +420,7 @@ class inhalt {
      * @return string
      */
     private static function datum(int $zeitpunkt): string {
-        return userdate($zeitpunkt, get_string('strftimedatum', 'block_berufsbildung'));
+        // Ohne fixday: Moodle striche sonst die Null nur beim Tag ("3.01.").
+        return userdate($zeitpunkt, get_string('strftimedatum', 'block_berufsbildung'), 99, false);
     }
 }

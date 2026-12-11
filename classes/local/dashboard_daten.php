@@ -141,7 +141,8 @@ class dashboard_daten {
      *
      * @param int $userid
      * @param int|null $jetzt
-     * @return array|null stand, naechster (faelligkeit|null), demnaechst (Liste
+     * @return array|null stand, ueberfaellig (faelligkeit[]), naechster
+     *         (faelligkeit|null, nur ohne Ueberfaelliges), demnaechst (Liste
      *         von [datum, text, url|null]), einsatz (array|null)
      */
     public function fuer_lernende(int $userid, ?int $jetzt = null): ?array {
@@ -158,10 +159,14 @@ class dashboard_daten {
             $this->faelligkeiten($userid, $userid),
             static fn (faelligkeit $f): bool => $f->im_kalender_von(true)
         ));
-        $naechster = $eigene[0] ?? null;
+        // Ueberfaelliges steht oben im roten Kasten, nie unter "Demnaechst";
+        // ohne Ueberfaelliges ist die erste kommende Aufgabe der naechste Schritt.
+        $ueberfaellig = array_values(array_filter($eigene, static fn (faelligkeit $f): bool => $f->ist_ueberfaellig($jetzt)));
+        $kommend = array_values(array_filter($eigene, static fn (faelligkeit $f): bool => !$f->ist_ueberfaellig($jetzt)));
+        $naechster = empty($ueberfaellig) ? ($kommend[0] ?? null) : null;
 
         $demnaechst = [];
-        foreach (array_slice($eigene, 1) as $faelligkeit) {
+        foreach ($naechster !== null ? array_slice($kommend, 1) : $kommend as $faelligkeit) {
             $demnaechst[] = [
                 'datum' => $faelligkeit->datum,
                 'text' => $faelligkeit->eigene_bezeichnung,
@@ -198,6 +203,7 @@ class dashboard_daten {
 
         return [
             'stand' => $stand,
+            'ueberfaellig' => $ueberfaellig,
             'naechster' => $naechster,
             'demnaechst' => array_slice($demnaechst, 0, self::MAX_DEMNAECHST),
             'einsatz' => $einsatz,

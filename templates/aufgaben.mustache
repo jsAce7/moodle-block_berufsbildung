@@ -18,7 +18,7 @@
 
     Eigene Aufgaben bei Lernenden: "Meine Lernenden" fuer Berufsbildner/innen
     oder der Teil eines Plugins, etwa "Meine Abteilung" fuer Fachvorgesetzte.
-    Ueberfaellig, diese Woche, offen, die naechsten spaeteren, darunter
+    Ueberfaellig, diese Woche, offen (je mit Zahl im Kopf), die naechsten spaeteren, darunter
     Listen und eine Fusszeile mit Link, Zusatz und der Zahl weiterer.
 
     Context variables required for this template:
@@ -29,7 +29,6 @@
     * ueberfaellig, woche, offen - array, siehe block_berufsbildung/listeneintrag
     * hasnaechste - bool
     * naechste - array, die naechsten spaeteren Aufgaben, wie ueberfaellig
-    * hasbadges - bool, mindestens ein Badge
     * haszusatz - bool
     * zusatz - string, in der Fusszeile, z.B. "12 Lernende"
     * allesruhig - bool, nichts ueberfaellig, diese Woche oder offen
@@ -58,7 +57,6 @@
         "hasnaechste": true,
         "naechste": [{"gebuendelt": false, "zeile": {"bild": "", "name": "Mia Baumann", "text": "Einträge von Semester 2 visieren",
             "wann": "in 19 Tagen, Mi, 30.12.", "url": "#", "aktion": "Visieren", "primaer": false} }],
-        "hasbadges": true,
         "haszusatz": true,
         "zusatz": "12 Lernende",
         "allesruhig": false,
@@ -73,39 +71,32 @@
 }}
 <div class="block-berufsbildung-aufgaben{{#abstand}} mt-4 pt-3 border-top{{/abstand}}">
     {{#ueberschrift}}<h4 class="h5 mb-2">{{ueberschrift}}</h4>{{/ueberschrift}}
-    {{#hasbadges}}
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        {{#hasueberfaellig}}<span class="badge bg-danger text-white">{{#str}} badge_ueberfaellig, block_berufsbildung, {{anzahlueberfaellig}} {{/str}}</span>{{/hasueberfaellig}}
-        {{#haswoche}}<span class="badge bg-warning text-dark">{{#str}} badge_woche, block_berufsbildung, {{anzahlwoche}} {{/str}}</span>{{/haswoche}}
-        {{#hasoffen}}<span class="badge bg-primary text-white">{{#str}} badge_offen, block_berufsbildung, {{anzahloffen}} {{/str}}</span>{{/hasoffen}}
-    </div>
-    {{/hasbadges}}
     {{#allesruhig}}
     <p class="d-flex align-items-center gap-2 mb-3">
         <span class="text-success">{{#pix}} i/checkedcircle, core {{/pix}}</span><span>{{#str}} alles_ruhig, block_berufsbildung {{/str}}</span>
     </p>
     {{/allesruhig}}
     {{#hasueberfaellig}}
-    <h5 class="h6 fw-bold text-danger-emphasis bg-danger-subtle rounded px-3 py-2 mb-0">{{#str}} ueberfaellig, block_berufsbildung {{/str}}</h5>
+    <h5 class="h6 fw-bold text-danger-emphasis bg-danger-subtle rounded px-3 py-2 mb-0">{{#str}} ueberfaellig, block_berufsbildung {{/str}} · {{anzahlueberfaellig}}</h5>
     <ul class="list-group list-group-flush mb-3">
         {{#ueberfaellig}}
-        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
+        <li class="list-group-item bg-transparent px-3">{{> block_berufsbildung/listeneintrag }}</li>
         {{/ueberfaellig}}
     </ul>
     {{/hasueberfaellig}}
     {{#haswoche}}
-    <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} diese_woche, block_berufsbildung {{/str}}</h5>
+    <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} diese_woche, block_berufsbildung {{/str}} · {{anzahlwoche}}</h5>
     <ul class="list-group list-group-flush mb-3">
         {{#woche}}
-        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
+        <li class="list-group-item bg-transparent px-3">{{> block_berufsbildung/listeneintrag }}</li>
         {{/woche}}
     </ul>
     {{/haswoche}}
     {{#hasoffen}}
-    <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} offen, block_berufsbildung {{/str}}</h5>
+    <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} offen, block_berufsbildung {{/str}} · {{anzahloffen}}</h5>
     <ul class="list-group list-group-flush mb-3">
         {{#offen}}
-        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
+        <li class="list-group-item bg-transparent px-3">{{> block_berufsbildung/listeneintrag }}</li>
         {{/offen}}
     </ul>
     {{/hasoffen}}
@@ -113,7 +104,7 @@
     <h5 class="h6 fw-bold text-muted bg-light rounded px-3 py-2 mb-0">{{#str}} als_naechstes, block_berufsbildung {{/str}}</h5>
     <ul class="list-group list-group-flush mb-3">
         {{#naechste}}
-        <li class="list-group-item px-3">{{> block_berufsbildung/listeneintrag }}</li>
+        <li class="list-group-item bg-transparent px-3">{{> block_berufsbildung/listeneintrag }}</li>
         {{/naechste}}
     </ul>
     {{/hasnaechste}}
