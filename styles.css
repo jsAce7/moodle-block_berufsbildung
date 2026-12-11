@@ -11,3 +11,13 @@
 .block_berufsbildung .block-berufsbildung-text {
     min-width: 0;
 }
+
+/* Profilbilder eines Buendels ueberlappend, wie eine kleine Gruppe - Bilder wie Initialen. */
+.block_berufsbildung .block-berufsbildung-bilder > * + * {
+    margin-left: -.5rem;
+}
+
+.block_berufsbildung .block-berufsbildung-bilder > * {
+    border: 2px solid var(--bs-list-group-bg, var(--bs-body-bg));
+    border-radius: 50%;
+}

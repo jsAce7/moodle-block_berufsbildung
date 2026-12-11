@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen an diesem Plugin werden hier festgehalten. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [0.2.0] — 2026-12-11
+
+Verlangt `local_berufsbildung` 2.2.0.
+
+### Neu
+
+- **Gleiche Aufgaben gebündelt.** Haben drei oder mehr Lernende dieselbe Aufgabe mit demselben Fristtag (gleiche Quelle und Handlung), etwa die Bildungsberichte am Semesterende, erscheint sie bei Berufsbildner/innen als eine Zeile mit den ersten Profilbildern, der Zahl der Lernenden und der Frist. *Alle N zeigen* klappt die einzelnen Aufgaben mit ihrer Schaltfläche auf. Bisher füllten sie die acht Zeilen der Gruppe.
+- **Schaltflächen nennen die Handlung**, etwa *Erfassen*, *Weiter erfassen*, *Visieren*, *Abschliessen*, *Eintrag erfassen* oder *Rückmeldung geben*, aus dem neuen Feld `faelligkeit::$aktion` der Quellen (`local_bildungsbericht` 1.2.0, `local_lerndokumentation` 2.2.0). Ohne Angabe bleibt es bei *Öffnen*.
+- Behat-Test: Block für Lernende, für Berufsbildner/innen und ausgeblendet für alle anderen.
+
+### Geändert
+
+- **Zwischenspeicher für die Fälligkeiten** (Anwendungscache `faelligkeiten`, je lernende Person und Sprache). Bei 16 Lernenden fragte jeder Aufruf des Dashboards sonst alle Quellen ab, rund 800 Datenbankabfragen. Geleert wird über den Hook `local_berufsbildung\hook\faelligkeiten_geaendert`, sobald eine Quelle etwas ändert, sonst nach zehn Minuten.
+
 ## [0.1.0] — 2026-12-11
 
 Erste Version (Beta). Verlangt Moodle 5.3 LTS und `local_berufsbildung` 2.1.0.

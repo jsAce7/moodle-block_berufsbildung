@@ -2,7 +2,7 @@
 
 Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login ihren nächsten Schritt, Berufsbildner/innen ihre offenen Aufgaben bei allen zugeordneten Lernenden.
 
-> **Status:** Version 0.1.0, `MATURITY_BETA`, für Moodle 5.3 LTS. Siehe [CHANGELOG.md](CHANGELOG.md).
+> **Status:** Version 0.2.0, `MATURITY_BETA`, für Moodle 5.3 LTS. Siehe [CHANGELOG.md](CHANGELOG.md).
 
 ## Was der Block zeigt
 
@@ -17,7 +17,8 @@ Dashboard-Block für die betriebliche Berufsbildung. Lernende sehen beim Login i
 **Berufsbildner/innen** (Titel «Meine Lernenden»), solange sie mindestens eine laufende Zuordnung haben:
 
 - Badges mit der Zahl überfälliger Aufgaben, der Aufgaben dieser Woche und der Lernenden,
-- **Überfällig** und **Diese Woche**: je Aufgabe Profilbild, Aufgabe, Name, Frist und *Öffnen*, höchstens acht je Gruppe,
+- **Überfällig** und **Diese Woche**: je Aufgabe Profilbild, Aufgabe, Name, Frist und eine Schaltfläche mit der Handlung (`faelligkeit::$aktion` der Quelle, etwa *Erfassen* oder *Visieren*, sonst *Öffnen*), höchstens acht Zeilen je Gruppe,
+- gleiche Aufgaben mit demselben Fristtag bei drei oder mehr Lernenden als eine Zeile (gleiche Quelle und Handlung, z. B. «Bildungsbericht · 12 Lernende»), die die einzelnen Aufgaben aufklappt,
 - spätere Aufgaben als Zahl, Link auf «Meine Lernenden».
 
 Die Anleitungen für Lernende, Berufsbildner/innen und Administration stehen auf der gemeinsamen Hilfeseite von `local_berufsbildung` (Callback `block_berufsbildung_berufsbildung_hilfe()` in [lib.php](lib.php), Texte unter `templates/hilfe/`, nur Deutsch).
@@ -28,7 +29,7 @@ Gezeigt werden nur die **eigenen Aufgaben** wie im Kalender (`local_berufsbildun
 
 ## Installation
 
-**Voraussetzungen:** Moodle 5.3 LTS, `local_berufsbildung` 2.1.0 oder neuer.
+**Voraussetzungen:** Moodle 5.3 LTS, `local_berufsbildung` 2.2.0 oder neuer.
 
 1. Das Plugin nach `blocks/berufsbildung` kopieren (im Moodle-5.3-Baum `public/blocks/berufsbildung`) oder die ZIP-Datei unter *Website-Administration ▸ Plugins ▸ Plugin installieren* hochladen.
 2. Upgrade ausführen: `php admin/cli/upgrade.php --non-interactive`.
@@ -45,9 +46,17 @@ Der Block ist nur für das Dashboard zugelassen und einmal je Dashboard. In der 
 
 Was der Block zeigt, hängt nicht an diesen Rechten, sondern an Ausbildungsstand und Zuordnung in `local_berufsbildung`. Der Nachweis-Collector prüft die Zuständigkeit, bevor er eine Quelle fragt.
 
+## Zwischenspeicher
+
+Das Dashboard ist die Startseite. Ohne Zwischenspeicher fragte jeder Aufruf alle Quellen für alle betreuten Lernenden ab (rund 50 Datenbankabfragen je Person). Der Block hält deshalb die Fälligkeiten je lernende Person und Sprache im Anwendungscache `faelligkeiten` (`db/caches.php`):
+
+- Geleert wird der Eintrag einer Person, sobald eine Quelle `local_berufsbildung\api::termine_nachfuehren()` aufruft. Das tun alle Quellen nach jeder Handlung, die Fälligkeiten ändert. Der Block hört dazu auf den Hook `local_berufsbildung\hook\faelligkeiten_geaendert` (`db/hooks.php`).
+- Was sich nur mit der Zeit ändert (eine neue Frist zu Semesterbeginn), holt die Lebensdauer von zehn Minuten nach.
+- Ob jemand die Person betreut, wird bei jedem Aufruf neu geprüft (`api::get_lernende_for()`). Der Zwischenspeicher enthält nur die Fälligkeiten, nicht die Zuordnung.
+
 ## Datenschutz
 
-Der Block speichert nichts (`null_provider`). Er zeigt nur an, was `local_berufsbildung`, `local_lerndokumentation`, `local_bildungsbericht` und `local_uekkn` liefern. Deren Datenschutz-Provider decken diese Daten ab.
+Der Block speichert nichts dauerhaft (`null_provider`); der Zwischenspeicher hält Fälligkeiten höchstens zehn Minuten. Er zeigt nur an, was `local_berufsbildung`, `local_lerndokumentation`, `local_bildungsbericht` und `local_uekkn` liefern. Deren Datenschutz-Provider decken diese Daten ab.
 
 ## Entwicklung
 

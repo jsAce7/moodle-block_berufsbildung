@@ -24,7 +24,7 @@
     * stand - string, z.B. "AU_EFZ · Semester 3 von 8"
     * stepper - string, bereits gerendertes HTML der Semesterleiste
     * hasnaechster - bool
-    * naechster - {text, wann, ueberfaellig, url}, nur wenn hasnaechster
+    * naechster - {text, wann, ueberfaellig, url, aktion}, nur wenn hasnaechster
     * haseinsatz - bool
     * einsatz - {name, bis, rest, prozent}, nur wenn haseinsatz
     * hasdemnaechst - bool
@@ -36,7 +36,7 @@
         "stand": "AU_EFZ · Semester 3 von 8",
         "stepper": "",
         "hasnaechster": true,
-        "naechster": {"text": "Nächster Lerndoku-Eintrag", "wann": "in 8 Tagen, Sa, 19.12.", "ueberfaellig": false, "url": "#"},
+        "naechster": {"text": "Nächster Lerndoku-Eintrag", "wann": "in 8 Tagen, Sa, 19.12.", "ueberfaellig": false, "url": "#", "aktion": "Eintrag erfassen"},
         "haseinsatz": true,
         "einsatz": {"name": "Steuerungsbau", "bis": "bis Fr, 08.01.", "rest": "noch 4 Wochen", "prozent": 56},
         "hasdemnaechst": true,
@@ -57,7 +57,7 @@
                 <span class="h5 mb-0">{{text}}</span>
                 <span>{{wann}}</span>
                 <div class="mt-2">
-                    <a href="{{url}}" class="btn btn-primary">{{#str}} oeffnen, block_berufsbildung {{/str}}</a>
+                    <a href="{{url}}" class="btn btn-primary">{{aktion}}</a>
                 </div>
             </div>
             {{/naechster}}{{/hasnaechster}}

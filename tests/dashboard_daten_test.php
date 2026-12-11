@@ -114,10 +114,41 @@ final class dashboard_daten_test extends advanced_testcase {
      * @param string $text
      * @param int $datum
      * @param string|null $aufgabe
+     * @param string|null $aktion
      * @return faelligkeit
      */
-    private function faelligkeit(string $text, int $datum, ?string $aufgabe): faelligkeit {
-        return new faelligkeit('test', $text, $datum, 'https://example.org/' . rawurlencode($text), null, true, $aufgabe);
+    private function faelligkeit(string $text, int $datum, ?string $aufgabe, ?string $aktion = null): faelligkeit {
+        return new faelligkeit(
+            'test',
+            $text,
+            $datum,
+            'https://example.org/' . rawurlencode($text),
+            null,
+            true,
+            $aufgabe,
+            aktion: $aktion
+        );
+    }
+
+    /**
+     * Eine Berufsbildnerin mit so vielen zugeordneten Lernenden.
+     *
+     * @param int $anzahl
+     * @return array [berufsbildnerin, lernende[]]
+     */
+    private function berufsbildnerin_mit(int $anzahl): array {
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_berufsbildung');
+        $berufsbildnerin = $this->getDataGenerator()->create_user();
+        $lernende = [];
+        for ($i = 0; $i < $anzahl; $i++) {
+            $lernende[$i] = $this->lernende();
+            $generator->create_zuordnung([
+                'berufsbildnerid' => $berufsbildnerin->id,
+                'lernendeid' => $lernende[$i]->id,
+            ]);
+        }
+
+        return [$berufsbildnerin, $lernende];
     }
 
     /**
@@ -198,8 +229,9 @@ final class dashboard_daten_test extends advanced_testcase {
         $sicht = $daten->fuer_berufsbildner((int) $berufsbildner->id, $jetzt);
 
         $this->assertSame(1, $sicht['anzahllernende']);
-        $this->assertSame(['Bericht'], array_map(static fn ($e) => $e['faelligkeit']->bezeichnung, $sicht['ueberfaellig']));
-        $this->assertSame(['Gespraech'], array_map(static fn ($e) => $e['faelligkeit']->bezeichnung, $sicht['woche']));
+        $this->assertSame(['Bericht'], array_column($sicht['ueberfaellig'], 'bezeichnung'));
+        $this->assertSame(['Gespraech'], array_column($sicht['woche'], 'bezeichnung'));
+        $this->assertSame(1, $sicht['anzahlueberfaellig']);
         $this->assertSame(1, $sicht['spaeter']);
         $this->assertNull($daten->fuer_lernende((int) $berufsbildner->id, $jetzt));
 
@@ -218,5 +250,80 @@ final class dashboard_daten_test extends advanced_testcase {
         $this->assertStringStartsWith('in 8 days', inhalt::wann($jetzt + 8 * DAYSECS, $jetzt));
         $this->assertStringStartsWith('overdue since yesterday', inhalt::wann($jetzt - DAYSECS, $jetzt));
         $this->assertStringStartsWith('overdue for 11 days', inhalt::wann($jetzt - 11 * DAYSECS, $jetzt));
+    }
+
+    public function test_gleiche_aufgaben_mit_derselben_frist_kommen_gebuendelt(): void {
+        $this->resetAfterTest();
+        $jetzt = time();
+        [$berufsbildnerin, $lernende] = $this->berufsbildnerin_mit(4);
+        $frist = $jetzt + 3 * DAYSECS;
+        $jeperson = [];
+        foreach ($lernende as $i => $person) {
+            // Drei Berichte am selben Tag, aus verschiedenen Semestern; einer
+            // einen Tag spaeter bleibt eine eigene Zeile.
+            $jeperson[(int) $person->id] = [$this->faelligkeit(
+                'Bericht Semester ' . ($i + 1),
+                $i < 3 ? $frist : $frist + DAYSECS,
+                faelligkeit::AUFGABE_ZUSTAENDIGE,
+                'Erfassen'
+            )];
+        }
+        $daten = new dashboard_daten($this->collector($jeperson));
+
+        $sicht = $daten->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt);
+
+        $this->assertSame(4, $sicht['anzahlwoche']);
+        $this->assertCount(2, $sicht['woche']);
+        $this->assertSame('Test', $sicht['woche'][0]['bezeichnung']);
+        $this->assertCount(3, $sicht['woche'][0]['eintraege']);
+        $this->assertSame('Bericht Semester 4', $sicht['woche'][1]['bezeichnung']);
+
+        $kontext = inhalt::berufsbildner_kontext($sicht, $jetzt);
+        $this->assertTrue($kontext['woche'][0]['gebuendelt']);
+        $this->assertSame(get_string('buendel_personen', 'block_berufsbildung', 3), $kontext['woche'][0]['buendel']['personen']);
+        $this->assertCount(3, $kontext['woche'][0]['buendel']['zeilen']);
+        $this->assertSame('Erfassen', $kontext['woche'][0]['buendel']['zeilen'][0]['aktion']);
+        $this->assertFalse($kontext['woche'][1]['gebuendelt']);
+
+        $html = inhalt::render((int) $berufsbildnerin->id, $daten, $jetzt);
+        $this->assertStringContainsString(get_string('buendel_anzeigen', 'block_berufsbildung', 3), $html);
+        $this->assertStringContainsString(fullname($lernende[0]), $html);
+    }
+
+    public function test_schaltflaeche_nennt_die_aktion_der_quelle(): void {
+        $this->resetAfterTest();
+        $jetzt = time();
+        [$berufsbildnerin, $lernende] = $this->berufsbildnerin_mit(1);
+        $daten = new dashboard_daten($this->collector([(int) $lernende[0]->id => [
+            $this->faelligkeit('Visum', $jetzt + DAYSECS, faelligkeit::AUFGABE_ZUSTAENDIGE, 'Visieren'),
+            $this->faelligkeit('Gespraech', $jetzt + 2 * DAYSECS, faelligkeit::AUFGABE_ZUSTAENDIGE),
+        ]]));
+
+        $kontext = inhalt::berufsbildner_kontext($daten->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt), $jetzt);
+
+        $this->assertSame('Visieren', $kontext['woche'][0]['zeile']['aktion']);
+        $this->assertSame(get_string('oeffnen', 'block_berufsbildung'), $kontext['woche'][1]['zeile']['aktion']);
+    }
+
+    public function test_zwischenspeicher_bis_eine_quelle_etwas_aendert(): void {
+        $this->resetAfterTest();
+        $jetzt = time();
+        [$berufsbildnerin, $lernende] = $this->berufsbildnerin_mit(1);
+        $id = (int) $lernende[0]->id;
+        $vorher = new dashboard_daten($this->collector([$id => [
+            $this->faelligkeit('Alt', $jetzt + DAYSECS, faelligkeit::AUFGABE_ZUSTAENDIGE),
+        ]]));
+        $nachher = new dashboard_daten($this->collector([$id => [
+            $this->faelligkeit('Neu', $jetzt + DAYSECS, faelligkeit::AUFGABE_ZUSTAENDIGE),
+        ]]));
+
+        $vorher->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt);
+        $sicht = $nachher->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt);
+        $this->assertSame(['Alt'], array_column($sicht['woche'], 'bezeichnung'));
+
+        \local_berufsbildung\api::termine_nachfuehren($id);
+
+        $sicht = $nachher->fuer_berufsbildner((int) $berufsbildnerin->id, $jetzt);
+        $this->assertSame(['Neu'], array_column($sicht['woche'], 'bezeichnung'));
     }
 }

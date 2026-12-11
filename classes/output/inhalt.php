@@ -103,6 +103,7 @@ class inhalt {
                 'wann' => self::wann($naechster->datum, $jetzt),
                 'ueberfaellig' => $naechster->ist_ueberfaellig($jetzt),
                 'url' => $naechster->url,
+                'aktion' => self::aktion($naechster),
             ];
         }
 
@@ -142,22 +143,19 @@ class inhalt {
      * @return array
      */
     public static function berufsbildner_kontext(array $daten, int $jetzt): array {
-        $zeilen = static function (array $eintraege) use ($jetzt): array {
-            return array_map(static fn (array $e): array => self::zeile($e['lernendeid'], $e['faelligkeit'], $jetzt), $eintraege);
-        };
-        $ueberfaellig = $zeilen(array_slice($daten['ueberfaellig'], 0, self::MAX_ZEILEN));
-        $woche = $zeilen(array_slice($daten['woche'], 0, self::MAX_ZEILEN));
-        $weitere = max(0, count($daten['ueberfaellig']) - self::MAX_ZEILEN)
-            + max(0, count($daten['woche']) - self::MAX_ZEILEN)
+        $ueberfaellig = array_slice($daten['ueberfaellig'], 0, self::MAX_ZEILEN);
+        $woche = array_slice($daten['woche'], 0, self::MAX_ZEILEN);
+        $weitere = self::anzahl_aufgaben(array_slice($daten['ueberfaellig'], self::MAX_ZEILEN))
+            + self::anzahl_aufgaben(array_slice($daten['woche'], self::MAX_ZEILEN))
             + $daten['spaeter'];
 
         return [
-            'anzahlueberfaellig' => count($daten['ueberfaellig']),
+            'anzahlueberfaellig' => $daten['anzahlueberfaellig'],
             'hasueberfaellig' => !empty($ueberfaellig),
-            'ueberfaellig' => $ueberfaellig,
-            'anzahlwoche' => count($daten['woche']),
+            'ueberfaellig' => self::zeilen($ueberfaellig, $jetzt, true),
+            'anzahlwoche' => $daten['anzahlwoche'],
             'haswoche' => !empty($woche),
-            'woche' => $woche,
+            'woche' => self::zeilen($woche, $jetzt, false),
             'lernende' => $daten['anzahllernende'] === 1
                 ? get_string('lernende_eine', 'block_berufsbildung')
                 : get_string('lernende_anzahl', 'block_berufsbildung', $daten['anzahllernende']),
@@ -171,14 +169,64 @@ class inhalt {
     }
 
     /**
+     * Wie viele Aufgaben in diesen Buendeln stecken.
+     *
+     * @param array $buendel
+     * @return int
+     */
+    private static function anzahl_aufgaben(array $buendel): int {
+        return array_sum(array_map(static fn (array $b): int => count($b['eintraege']), $buendel));
+    }
+
+    /**
+     * Die Zeilen einer Gruppe: ein Buendel mit einer Aufgabe als einfache
+     * Zeile, sonst als Sammelzeile, die die einzelnen Aufgaben aufklappt.
+     *
+     * @param array $buendel Aus dashboard_daten::fuer_berufsbildner()
+     * @param int $jetzt
+     * @param bool $primaer Schaltflaeche gefuellt (ueberfaellig) statt umrandet
+     * @return array
+     */
+    private static function zeilen(array $buendel, int $jetzt, bool $primaer): array {
+        $zeilen = [];
+        foreach ($buendel as $einzelbuendel) {
+            $einzelne = array_map(
+                static fn (array $e): array => self::zeile($e['lernendeid'], $e['faelligkeit'], $jetzt, $primaer),
+                $einzelbuendel['eintraege']
+            );
+            if (count($einzelne) === 1) {
+                $zeilen[] = ['gebuendelt' => false, 'zeile' => $einzelne[0]];
+                continue;
+            }
+            $anzahlpersonen = count(array_unique(array_column($einzelbuendel['eintraege'], 'lernendeid')));
+            $zeilen[] = [
+                'gebuendelt' => true,
+                'buendel' => [
+                    'id' => \html_writer::random_id('block-berufsbildung-buendel'),
+                    'text' => $einzelbuendel['bezeichnung'],
+                    'personen' => get_string('buendel_personen', 'block_berufsbildung', $anzahlpersonen),
+                    'wann' => self::wann($einzelbuendel['datum'], $jetzt),
+                    'bilder' => implode('', array_column(array_slice($einzelne, 0, 3), 'bild')),
+                    'anzeigen' => get_string('buendel_anzeigen', 'block_berufsbildung', count($einzelne)),
+                    'primaer' => $primaer,
+                    'zeilen' => $einzelne,
+                ],
+            ];
+        }
+
+        return $zeilen;
+    }
+
+    /**
      * Eine Zeile der Aufgabenliste.
      *
      * @param int $lernendeid
      * @param faelligkeit $faelligkeit
      * @param int $jetzt
+     * @param bool $primaer
      * @return array
      */
-    private static function zeile(int $lernendeid, faelligkeit $faelligkeit, int $jetzt): array {
+    private static function zeile(int $lernendeid, faelligkeit $faelligkeit, int $jetzt, bool $primaer): array {
         global $OUTPUT;
 
         $person = \core_user::get_user($lernendeid);
@@ -189,7 +237,19 @@ class inhalt {
             'text' => $faelligkeit->bezeichnung,
             'wann' => self::wann($faelligkeit->datum, $jetzt),
             'url' => $faelligkeit->url,
+            'aktion' => self::aktion($faelligkeit),
+            'primaer' => $primaer,
         ];
+    }
+
+    /**
+     * Beschriftung der Schaltflaeche: was die Quelle vorgibt, sonst "Öffnen".
+     *
+     * @param faelligkeit $faelligkeit
+     * @return string
+     */
+    private static function aktion(faelligkeit $faelligkeit): string {
+        return $faelligkeit->aktion ?? get_string('oeffnen', 'block_berufsbildung');
     }
 
     /**

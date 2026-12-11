@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace block_berufsbildung\local;
 
 use local_berufsbildung\api;
+use local_berufsbildung\hook\faelligkeiten_geaendert;
 use local_berufsbildung\hook_callbacks;
 use local_berufsbildung\nachweis\collector;
 use local_berufsbildung\nachweis\faelligkeit;
@@ -52,6 +53,13 @@ class dashboard_daten {
     /** Hoechstens so viele Eintraege unter "Demnaechst". */
     const MAX_DEMNAECHST = 3;
 
+    /**
+     * Ab so vielen gleichen Aufgaben mit derselben Frist erscheinen sie
+     * bei Berufsbildner/innen als eine Zeile, etwa die Bildungsberichte
+     * aller Lernenden am Semesterende.
+     */
+    const BUENDELN_AB = 3;
+
     /** @var collector|null Erst bei Bedarf gebaut, siehe collector(). */
     private ?collector $collector;
 
@@ -75,6 +83,49 @@ class dashboard_daten {
     }
 
     /**
+     * Die Faelligkeiten einer lernenden Person aus dem Zwischenspeicher
+     * (db/caches.php: faelligkeiten), sonst ueber den Collector.
+     *
+     * Der Collector prueft die Zustaendigkeit; aus dem Zwischenspeicher
+     * kommt nur, wer die Person selbst ist oder sie laut
+     * api::get_lernende_for() heute betreut - so rufen fuer_lernende() und
+     * fuer_berufsbildner() diese Methode auf. Die Faelligkeiten selbst
+     * haengen nicht von der abrufenden Person ab (quelle_mit_faelligkeiten
+     * kennt nur die lernende), wohl aber von der Sprache.
+     *
+     * Geleert wird ein Eintrag ueber den Hook faelligkeiten_geaendert
+     * (vergiss()), sonst nach zehn Minuten.
+     *
+     * @param int $abrufendeid
+     * @param int $lernendeid
+     * @return faelligkeit[]
+     */
+    private function faelligkeiten(int $abrufendeid, int $lernendeid): array {
+        $cache = \cache::make('block_berufsbildung', 'faelligkeiten');
+        $sprache = current_language();
+        $jesprache = $cache->get($lernendeid);
+        if (!is_array($jesprache)) {
+            $jesprache = [];
+        }
+        if (!isset($jesprache[$sprache])) {
+            $jesprache[$sprache] = $this->collector()->get_faelligkeiten($abrufendeid, $lernendeid);
+            $cache->set($lernendeid, $jesprache);
+        }
+
+        return $jesprache[$sprache];
+    }
+
+    /**
+     * Leert den Zwischenspeicher einer Person, sobald eine Quelle meldet,
+     * dass sich ihre Faelligkeiten geaendert haben (db/hooks.php).
+     *
+     * @param faelligkeiten_geaendert $hook
+     */
+    public static function vergiss(faelligkeiten_geaendert $hook): void {
+        \cache::make('block_berufsbildung', 'faelligkeiten')->delete($hook->lernendeid);
+    }
+
+    /**
      * Die Sicht der lernenden Person, null wenn sie keine laufende Lehre hat
      * (keine Lehre, externe üK-Teilnahme, vor Lehrbeginn, nach Lehrabschluss).
      *
@@ -94,7 +145,7 @@ class dashboard_daten {
         }
 
         $eigene = array_values(array_filter(
-            $this->collector()->get_faelligkeiten($userid, $userid),
+            $this->faelligkeiten($userid, $userid),
             static fn (faelligkeit $f): bool => $f->im_kalender_von(true)
         ));
         $naechster = $eigene[0] ?? null;
@@ -171,10 +222,13 @@ class dashboard_daten {
      * Aufgaben bei allen heute zugeordneten Lernenden. Null ohne laufende
      * Zuordnung.
      *
+     * Gleiche Aufgaben mit derselben Frist bei mindestens BUENDELN_AB
+     * Lernenden kommen als ein Buendel (siehe buendeln()).
+     *
      * @param int $userid
      * @param int|null $jetzt
-     * @return array|null anzahllernende, ueberfaellig, woche (je Liste von
-     *         [lernendeid, faelligkeit]), spaeter (Anzahl)
+     * @return array|null anzahllernende, anzahlueberfaellig, ueberfaellig,
+     *         anzahlwoche, woche (je Liste von Buendeln), spaeter (Anzahl)
      */
     public function fuer_berufsbildner(int $userid, ?int $jetzt = null): ?array {
         $jetzt ??= time();
@@ -192,7 +246,7 @@ class dashboard_daten {
         $spaeter = 0;
         foreach ($lernende as $lernendeid) {
             try {
-                $faelligkeiten = $this->collector()->get_faelligkeiten($userid, (int) $lernendeid);
+                $faelligkeiten = $this->faelligkeiten($userid, (int) $lernendeid);
             } catch (\moodle_exception $e) {
                 // Zuordnung waehrend des Aufrufs beendet: dann ist nichts zu tun.
                 continue;
@@ -211,15 +265,63 @@ class dashboard_daten {
                 }
             }
         }
-        $nachdatum = static fn (array $a, array $b): int => $a['faelligkeit']->datum <=> $b['faelligkeit']->datum;
-        usort($ueberfaellig, $nachdatum);
-        usort($woche, $nachdatum);
 
         return [
             'anzahllernende' => count($lernende),
-            'ueberfaellig' => $ueberfaellig,
-            'woche' => $woche,
+            'anzahlueberfaellig' => count($ueberfaellig),
+            'ueberfaellig' => $this->buendeln($ueberfaellig),
+            'anzahlwoche' => count($woche),
+            'woche' => $this->buendeln($woche),
             'spaeter' => $spaeter,
         ];
+    }
+
+    /**
+     * Fasst gleiche Aufgaben zusammen: dieselbe Quelle, dieselbe
+     * Schaltflaeche und derselbe Fristtag. Erst ab BUENDELN_AB Eintraegen,
+     * sonst bleibt jeder Eintrag ein Buendel fuer sich. Sortiert nach Frist.
+     *
+     * Die Bezeichnung eines Buendels ist die gemeinsame der Aufgaben, sonst
+     * der Name der Quelle - "Bildungsbericht, Semester 3" und "..., Semester
+     * 5" werden zu "Bildungsbericht".
+     *
+     * @param array $eintraege Liste von [lernendeid, faelligkeit]
+     * @return array Liste von [bezeichnung, datum, eintraege]
+     */
+    private function buendeln(array $eintraege): array {
+        $gruppen = [];
+        foreach ($eintraege as $eintrag) {
+            $faelligkeit = $eintrag['faelligkeit'];
+            $schluessel = $faelligkeit->quellekey . '|' . ($faelligkeit->aktion ?? '') . '|'
+                . faelligkeit::ueberfaellig_ab($faelligkeit->datum);
+            $gruppen[$schluessel][] = $eintrag;
+        }
+
+        $buendel = [];
+        foreach ($gruppen as $gruppe) {
+            if (count($gruppe) < self::BUENDELN_AB) {
+                foreach ($gruppe as $eintrag) {
+                    $buendel[] = [
+                        'bezeichnung' => $eintrag['faelligkeit']->bezeichnung,
+                        'datum' => $eintrag['faelligkeit']->datum,
+                        'eintraege' => [$eintrag],
+                    ];
+                }
+                continue;
+            }
+            usort($gruppe, static fn (array $a, array $b): int => $a['faelligkeit']->datum <=> $b['faelligkeit']->datum);
+            $erste = $gruppe[0]['faelligkeit'];
+            $bezeichnungen = array_unique(array_map(static fn (array $e): string => $e['faelligkeit']->bezeichnung, $gruppe));
+            $buendel[] = [
+                'bezeichnung' => count($bezeichnungen) === 1
+                    ? $erste->bezeichnung
+                    : ($this->collector()->get_quelle_namen()[$erste->quellekey] ?? $erste->bezeichnung),
+                'datum' => $erste->datum,
+                'eintraege' => $gruppe,
+            ];
+        }
+        usort($buendel, static fn (array $a, array $b): int => $a['datum'] <=> $b['datum']);
+
+        return $buendel;
     }
 }
